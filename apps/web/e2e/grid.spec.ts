@@ -7,6 +7,12 @@ test("desktop timeline edits a numeric value in place", async ({ page }, testInf
 
   await expect(page.getByRole("link", { name: "Tala home" })).toBeVisible();
   await expect(page.getByRole("grid", { name: "Timeline habit grid" })).toBeVisible();
+  await page.getByRole("button", { name: "7D", exact: true }).click();
+  await expect(page.locator(".date-header")).toHaveCount(7);
+  await page.locator(".top-nav").getByRole("link", { name: "Overview" }).click();
+  await expect(page.locator(".overview-date")).toHaveCount(7);
+  await page.locator(".top-nav").getByRole("link", { name: "Timeline" }).click();
+  await expect(page.locator(".date-header")).toHaveCount(7);
   const todayHeader = page.locator('.date-header[data-today="true"]');
   await expect(todayHeader).toBeInViewport();
   const today = await todayHeader.getAttribute("data-date");
@@ -73,7 +79,8 @@ test("select entries, notes, and habit management work end to end", async ({ pag
   await expect(manager.getByRole("heading", { name: "E2E renamed" })).toBeVisible();
   await manager.getByRole("button", { name: "Move section E2E renamed up" }).click();
   await manager.getByRole("button", { name: "Close habit manager" }).click();
-  await expect(page.locator('[data-habit="Journal E2E"]')).toHaveCount(28);
+  const visibleDays = await page.locator(".date-header").count();
+  await expect(page.locator('[data-habit="Journal E2E"]')).toHaveCount(visibleDays);
 });
 
 test("keyboard navigation, Boolean cycling, and network recovery preserve data", async ({ page }, testInfo) => {
@@ -122,13 +129,22 @@ test("dashboard, settings, exports, and accessibility are release-ready", async 
   await expect(page.getByText("Steps trend")).toBeVisible();
   await expect(page.getByText("Sleep window")).toBeVisible();
 
+  await page.getByRole("button", { name: "14D", exact: true }).click();
+  await expect(page.locator(".date-range-picker .range-label")).toHaveText("Jul 14 – Jul 27, 2026");
+  await page.getByRole("button", { name: "Custom", exact: true }).click();
+  const rangePicker = page.locator(".date-range-picker");
+  await rangePicker.getByLabel("From").fill("2026-07-20");
+  await rangePicker.getByLabel("To").fill("2026-07-25");
+  await rangePicker.getByRole("button", { name: "Apply" }).click();
+  await expect(rangePicker.locator(".range-label")).toHaveText("Jul 20 – Jul 25, 2026");
+
   await page.getByRole("button", { name: "Edit Steps trend" }).click();
   const chartEditor = page.getByRole("dialog", { name: "Edit chart" });
-  await chartEditor.getByLabel("Range").selectOption("7d");
+  await chartEditor.getByLabel("Name", { exact: true }).fill("Steps trend E2E");
   await chartEditor.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByText("7D · Steps")).toBeVisible();
-  await page.getByRole("button", { name: "Move Steps trend down" }).click();
-  await expect(page.locator(".chart-card h3").nth(1)).toHaveText("Steps trend");
+  await expect(page.getByText("Steps trend E2E")).toBeVisible();
+  await page.getByRole("button", { name: "Move Steps trend E2E down" }).click();
+  await expect(page.locator(".chart-card h3").nth(1)).toHaveText("Steps trend E2E");
 
   await page.getByRole("button", { name: "Open settings" }).click();
   const settings = page.getByRole("dialog", { name: "Settings" });

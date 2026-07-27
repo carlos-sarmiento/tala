@@ -2,6 +2,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import { addDays, dateRange, formatDateHeader, isWeekend } from "./dates";
+import { DateRangePicker } from "./DateRangePicker";
+import { useDateRange } from "./dateRanges";
 import { EntryCell } from "./EntryCell";
 import type { EntriesResponse, Entry, EntryPayload, Habit, HabitStats, Orientation } from "./types";
 
@@ -31,13 +33,15 @@ export function GridPage({ orientation }: { orientation: Orientation }) {
   const sectionsQuery = useQuery({ queryKey: ["sections"], queryFn: api.sections });
   const habitsQuery = useQuery({ queryKey: ["habits"], queryFn: () => api.habits() });
   const today = contextQuery.data?.today;
-  const from = today ? addDays(today, -27) : undefined;
+  const dateRangeState = useDateRange(today, "1m", "tala-ledger-date-range");
+  const from = dateRangeState.range?.from;
+  const to = dateRangeState.range?.to;
   const statsFrom = today ? addDays(today, -364) : undefined;
-  const entriesKey = ["entries", from, today] as const;
+  const entriesKey = ["entries", from, to] as const;
   const entriesQuery = useQuery({
     queryKey: entriesKey,
-    queryFn: () => api.entries(from!, today!),
-    enabled: Boolean(from && today),
+    queryFn: () => api.entries(from!, to!),
+    enabled: Boolean(from && to),
   });
   const statsQuery = useQuery({
     queryKey: ["stats", statsFrom, today],
@@ -45,7 +49,7 @@ export function GridPage({ orientation }: { orientation: Orientation }) {
     enabled: Boolean(statsFrom && today),
   });
 
-  const dates = useMemo(() => (from && today ? dateRange(from, today) : []), [from, today]);
+  const dates = useMemo(() => (from && to ? dateRange(from, to) : []), [from, to]);
   const habits = habitsQuery.data ?? [];
   const sections = sectionsQuery.data ?? [];
   const entriesByCell = useMemo(
@@ -92,7 +96,7 @@ export function GridPage({ orientation }: { orientation: Orientation }) {
     return <div className="loading-panel" role="status">Loading Tala…</div>;
   }
   const failure = contextQuery.error ?? sectionsQuery.error ?? habitsQuery.error ?? entriesQuery.error ?? statsQuery.error;
-  if (failure || !contextQuery.data || !today) {
+  if (failure || !contextQuery.data || !today || !dateRangeState.range) {
     return <div className="error-panel" role="alert">{failure instanceof Error ? failure.message : "Unable to load Tala"}</div>;
   }
 
@@ -100,8 +104,17 @@ export function GridPage({ orientation }: { orientation: Orientation }) {
   return (
     <section className="ledger-page" aria-labelledby="page-title">
       <div className="page-heading">
-        <div><p className="eyebrow">28-day ledger</p><h1 id="page-title">{pageTitle}</h1></div>
-        <p className="page-hint">{orientation === "timeline" ? "Habits across days" : "Days across habits"}</p>
+        <div><p className="eyebrow">{dates.length}-day ledger</p><h1 id="page-title">{pageTitle}</h1></div>
+        <div className="page-heading-actions">
+          <p className="page-hint">{orientation === "timeline" ? "Habits across days" : "Days across habits"}</p>
+          <DateRangePicker
+            today={today}
+            selection={dateRangeState.selection}
+            range={dateRangeState.range}
+            onPreset={dateRangeState.selectPreset}
+            onCustom={dateRangeState.selectCustom}
+          />
+        </div>
       </div>
       <div className={`grid-surface ${orientation}`} ref={scrollRef}>
         {orientation === "timeline" ? (
