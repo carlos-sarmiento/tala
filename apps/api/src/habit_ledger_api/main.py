@@ -1,0 +1,44 @@
+from __future__ import annotations
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from .config import get_settings
+from .errors import ApplicationError
+from .mcp import router as mcp_router
+from .routes import router as api_router
+
+settings = get_settings()
+app = FastAPI(title="Tala API", version="0.1.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Habit-Ledger-Token", "Authorization"],
+)
+
+
+@app.exception_handler(ApplicationError)
+async def application_error_handler(_request: Request, error: ApplicationError) -> JSONResponse:
+    return JSONResponse(
+        status_code=error.status_code,
+        content={
+            "type": "about:blank",
+            "title": error.code.replace("_", " ").title(),
+            "status": error.status_code,
+            "detail": error.detail,
+            "code": error.code,
+        },
+        headers={"WWW-Authenticate": "Bearer"} if error.status_code == 401 else None,
+    )
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+app.include_router(api_router)
+app.include_router(mcp_router)

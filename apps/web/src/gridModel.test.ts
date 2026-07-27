@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest";
+import { cellState, conditionalColor, formatCellValue, goalSatisfied } from "./gridModel";
+import type { Entry, Habit, Profile } from "./types";
+
+const profile: Profile = {
+  id: "profile",
+  timezone: "America/Chicago",
+  week_start: "monday",
+  time_format: "12h",
+  theme: "light",
+};
+
+function habit(overrides: Partial<Habit> = {}): Habit {
+  return {
+    id: "habit",
+    section_id: "section",
+    name: "Water",
+    description: null,
+    type: "numeric",
+    color: "#0d9488",
+    sort_order: 0,
+    active_weekdays: [0, 1, 2, 3, 4, 5, 6],
+    priority: true,
+    show_streaks: true,
+    streak_gradient: true,
+    unit: "glasses",
+    numeric_goal: "8",
+    time_goal: null,
+    goal_operator: "at_least",
+    multi_select: false,
+    conditional_styling_enabled: false,
+    archived_at: null,
+    select_options: [],
+    conditional_bands: [],
+    ...overrides,
+  };
+}
+
+function entry(overrides: Partial<Entry> = {}): Entry {
+  return {
+    id: "entry",
+    habit_id: "habit",
+    local_date: "2026-07-27",
+    boolean_state: null,
+    numeric_value: "0",
+    time_value: null,
+    note: null,
+    selected_option_ids: [],
+    created_at: "2026-07-27T12:00:00Z",
+    updated_at: "2026-07-27T12:00:00Z",
+    ...overrides,
+  };
+}
+
+describe("grid model", () => {
+  it("preserves numeric zero as a tracked value", () => {
+    const record = entry();
+    expect(cellState(habit(), record, record.local_date, record.local_date)).toBe("value");
+    expect(formatCellValue(habit(), record, profile)).toBe("0 glasses");
+  });
+
+  it("distinguishes excluded, missed, and future days", () => {
+    const weekdaysOnly = habit({ active_weekdays: [0, 1, 2, 3, 4] });
+    expect(cellState(weekdaysOnly, undefined, "2026-07-25", "2026-07-27")).toBe("excluded");
+    expect(cellState(weekdaysOnly, undefined, "2026-07-24", "2026-07-27")).toBe("missed");
+    expect(cellState(weekdaysOnly, undefined, "2026-07-28", "2026-07-27")).toBe("future");
+  });
+
+  it("evaluates goals and conditional bands", () => {
+    const styled = habit({
+      conditional_styling_enabled: true,
+      conditional_bands: [
+        { id: "low", color: "#fee2e2", upper_numeric: "5", upper_time: null, sort_order: 0 },
+        { id: "high", color: "#dcfce7", upper_numeric: null, upper_time: null, sort_order: 1 },
+      ],
+    });
+    expect(goalSatisfied(styled, entry({ numeric_value: "8" }))).toBe(true);
+    expect(goalSatisfied(styled, entry({ numeric_value: "7" }))).toBe(false);
+    expect(conditionalColor(styled, entry({ numeric_value: "4" }))).toBe("#fee2e2");
+    expect(conditionalColor(styled, entry({ numeric_value: "8" }))).toBe("#dcfce7");
+  });
+
+  it("formats time values using the profile preference", () => {
+    const wake = habit({ type: "time", unit: null, numeric_goal: null, time_goal: "07:00", goal_operator: "before" });
+    const record = entry({ numeric_value: null, time_value: "06:30" });
+    expect(formatCellValue(wake, record, profile)).toBe("6:30 AM");
+    expect(goalSatisfied(wake, record)).toBe(true);
+  });
+});

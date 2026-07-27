@@ -1,0 +1,49 @@
+from __future__ import annotations
+
+import os
+from collections.abc import AsyncIterator
+from pathlib import Path
+
+import httpx
+import pytest
+from alembic.config import Config
+
+from alembic import command
+
+API_ROOT = Path(__file__).resolve().parents[1]
+DATABASE_PATH = API_ROOT / "test-habit-ledger.db"
+
+os.environ["HABIT_LEDGER_DATABASE_URL"] = f"sqlite:///{DATABASE_PATH}"
+os.environ["HABIT_LEDGER_WEB_ACCESS_TOKEN"] = "test-web-token-0123456789"
+os.environ["HABIT_LEDGER_MCP_BEARER_TOKEN"] = "test-mcp-token-0123456789"
+os.environ["HABIT_LEDGER_CORS_ORIGINS"] = '["http://localhost:5173"]'
+os.environ["HABIT_LEDGER_PROFILE_TIMEZONE"] = "America/Chicago"
+
+from habit_ledger_api.main import app  # noqa: E402
+
+
+@pytest.fixture(scope="session", autouse=True)
+def migrated_database() -> None:
+    DATABASE_PATH.unlink(missing_ok=True)
+    config = Config(str(API_ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(API_ROOT / "alembic"))
+    command.upgrade(config, "head")
+    yield
+    DATABASE_PATH.unlink(missing_ok=True)
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+@pytest.fixture
+async def client(migrated_database: None) -> AsyncIterator[httpx.AsyncClient]:
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def web_headers() -> dict[str, str]:
+    return {"X-Habit-Ledger-Token": "test-web-token-0123456789"}
