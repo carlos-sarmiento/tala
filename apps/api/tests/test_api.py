@@ -6,6 +6,8 @@ from datetime import date
 import httpx
 import pytest
 
+from habit_ledger_api.config import get_settings
+
 pytestmark = pytest.mark.anyio
 
 
@@ -19,6 +21,22 @@ async def test_browser_api_requires_access_token(client: httpx.AsyncClient) -> N
     response = await client.get("/api/context")
     assert response.status_code == 401
     assert response.json()["code"] == "unauthorized"
+
+
+async def test_auth_can_be_disabled_only_by_explicit_deployment_setting(
+    client: httpx.AsyncClient,
+) -> None:
+    settings = get_settings()
+    previous = settings.disable_auth
+    settings.disable_auth = True
+    try:
+        browser = await client.get("/api/context")
+        mcp = await client.get("/mcp")
+    finally:
+        settings.disable_auth = previous
+
+    assert browser.status_code == 200
+    assert mcp.status_code == 200
 
 
 async def test_seeded_context_and_entries(

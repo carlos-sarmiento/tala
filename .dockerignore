@@ -1,0 +1,16 @@
+.git
+.gitea
+.env
+.env.*
+!.env.example
+**/.venv
+**/node_modules
+**/dist
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+**/test-results
+**/playwright-report
+*.db
+*.db-shm
+*.db-wal

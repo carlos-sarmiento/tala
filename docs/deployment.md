@@ -3,6 +3,31 @@
 Tala contains private behavioral and health-adjacent data. The browser, REST API, and MCP
 endpoint must never be exposed as an unauthenticated public application.
 
+## Active deployment
+
+The active instance is `https://tala.example.com`. It is deployed from `deploy/` as:
+
+- `tala-web`: Nginx serving the Vite production build;
+- `tala-api`: FastAPI, Alembic, SQLAlchemy, SQLite, and MCP;
+- `tala-data`: persistent Docker volume mounted at `/var/lib/tala`;
+- Traefik Docker-label routers for web, `/api`, and `/mcp`.
+
+This instance is an explicitly unauthenticated test environment. Its Traefik labels contain
+only routing/service configuration, and the API runs with `HABIT_LEDGER_DISABLE_AUTH=true`.
+Do not reuse that flag for a deployment containing real personal data.
+
+Redeploy from the repository root with:
+
+```bash
+./deploy/deploy.sh
+```
+
+Check health and recent API logs with:
+
+```bash
+./deploy/status.sh
+```
+
 ## Required boundary
 
 Use a trusted access proxy in front of both the static web client and API. The proxy must:

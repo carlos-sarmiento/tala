@@ -80,6 +80,10 @@ Operational guides:
 - [Backup and restore](docs/backup-restore.md)
 - [SQLite to PostgreSQL migration](docs/sqlite-to-postgresql.md)
 
+The active test deployment for `tala.example.com` is defined in `deploy/`. It uses two
+containers, a persistent `tala-data` volume, routing-only Traefik Docker labels, and an
+explicit deployment flag that disables application auth in this test environment.
+
 ## Repository layout
 
 ```text
