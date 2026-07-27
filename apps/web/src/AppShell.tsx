@@ -1,4 +1,10 @@
 import { Link, Outlet } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { api } from "./api";
+
+const HabitManager = lazy(() => import("./HabitManager").then((module) => ({ default: module.HabitManager })));
+const SettingsPanel = lazy(() => import("./SettingsPanel").then((module) => ({ default: module.SettingsPanel })));
 
 const destinations = [
   { to: "/overview", label: "Overview" },
@@ -27,6 +33,12 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
 }
 
 export function AppShell() {
+  const [managerOpen, setManagerOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const contextQuery = useQuery({ queryKey: ["context"], queryFn: api.context });
+  useEffect(() => {
+    document.documentElement.dataset.theme = contextQuery.data?.profile.theme ?? "system";
+  }, [contextQuery.data?.profile.theme]);
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -35,12 +47,14 @@ export function AppShell() {
           <span>Tala</span>
         </Link>
         <Navigation />
-        <div className="sync-status"><span aria-hidden="true">●</span> Connected</div>
+        <div className="header-actions"><button type="button" className="header-button" onClick={() => setManagerOpen(true)}>Habits</button><button type="button" className="icon-button" aria-label="Open settings" onClick={() => setSettingsOpen(true)}>⚙</button><div className="sync-status"><span aria-hidden="true">●</span> Connected</div></div>
       </header>
       <main className="app-main">
         <Outlet />
       </main>
       <Navigation mobile />
+      {managerOpen && <Suspense fallback={null}><HabitManager open onOpenChange={setManagerOpen} /></Suspense>}
+      {settingsOpen && <Suspense fallback={null}><SettingsPanel open onOpenChange={setSettingsOpen} /></Suspense>}
     </div>
   );
 }

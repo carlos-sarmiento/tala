@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 test("desktop timeline edits a numeric value in place", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chromium", "desktop interaction");
@@ -31,12 +32,112 @@ test("Pixel-sized overview uses the mobile time editor", async ({ page }, testIn
   const wake = page.locator(`[data-grid-cell][data-habit="Wake up"][data-date="${today}"]`);
   await wake.click();
 
-  const dialog = page.getByRole("dialog", { name: "Edit entry" });
+  const dialog = page.getByRole("dialog", { name: "Edit Wake up" });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("textbox").fill("7:30am");
+  await dialog.getByLabel("Time").fill("7:30am");
   await dialog.getByRole("button", { name: "Save" }).click();
 
   await expect(wake).toHaveAttribute("aria-label", /Wake up, .* 7:30 AM/);
   await expect(page.getByRole("navigation", { name: "Primary navigation" }).last()).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("select entries, notes, and habit management work end to end", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chromium", "desktop management flow");
+  await page.goto("/timeline");
+  const today = await page.locator('.date-header[data-today="true"]').getAttribute("data-date");
+  expect(today).not.toBeNull();
+
+  const mood = page.locator(`[data-grid-cell][data-habit="Mood"][data-date="${today}"]`);
+  await mood.click();
+  const selectDialog = page.getByRole("dialog", { name: "Edit Mood" });
+  await selectDialog.getByRole("button", { name: "Good" }).click();
+  await selectDialog.getByLabel("Note").fill("E2E note");
+  await selectDialog.getByRole("button", { name: "Save" }).click();
+  await expect(mood).toHaveAttribute("aria-label", /Good, has note/);
+
+  await page.getByRole("button", { name: "Habits" }).click();
+  const manager = page.getByRole("dialog", { name: "Habits & sections" });
+  await manager.getByRole("button", { name: "New habit" }).click();
+  await manager.getByLabel("Name").fill("Journal E2E");
+  await manager.getByRole("button", { name: "Save habit" }).click();
+  await expect(manager.getByText("Journal E2E")).toBeVisible();
+  await manager.getByLabel("New section name").fill("E2E section");
+  await manager.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(manager.getByRole("heading", { name: "E2E section" })).toBeVisible();
+  await manager.getByRole("button", { name: "Rename E2E section" }).click();
+  await manager.getByLabel("Section name for E2E section").fill("E2E renamed");
+  await manager.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(manager.getByRole("heading", { name: "E2E renamed" })).toBeVisible();
+  await manager.getByRole("button", { name: "Move section E2E renamed up" }).click();
+  await manager.getByRole("button", { name: "Close habit manager" }).click();
+  await expect(page.locator('[data-habit="Journal E2E"]')).toHaveCount(28);
+});
+
+test("keyboard navigation, Boolean cycling, and network recovery preserve data", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chromium", "desktop resilience flow");
+  await page.goto("/timeline");
+  const today = await page.locator('.date-header[data-today="true"]').getAttribute("data-date");
+  expect(today).not.toBeNull();
+
+  const water = page.locator(`[data-grid-cell][data-habit="Water"][data-date="${today}"]`);
+  await water.focus();
+  await water.press("ArrowLeft");
+  await expect(page.locator("[data-grid-cell]:focus")).not.toHaveAttribute("data-date", today!);
+
+  const meditate = page.locator(`[data-grid-cell][data-habit="Meditate"][data-date="${today}"]`);
+  await meditate.focus();
+  await meditate.press("Space");
+  await expect(meditate).toHaveAttribute("data-state", "skip");
+  await meditate.press("Space");
+  await expect(meditate).toHaveAttribute("data-state", "empty");
+  await meditate.press("Space");
+  await expect(meditate).toHaveAttribute("data-state", "done");
+
+  await page.route("**/api/habits/*/entries/*", async (route) => {
+    if (route.request().method() === "PUT") {
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "Temporary write failure", code: "write_failed" }),
+      });
+      return;
+    }
+    await route.continue();
+  }, { times: 1 });
+  await water.click();
+  const editor = water.getByRole("textbox");
+  await editor.fill("5");
+  await editor.press("Enter");
+  await expect(water).toHaveAttribute("aria-label", /save failed: Temporary write failure/);
+  await expect(water).toHaveAttribute("aria-label", /0 glasses/);
+});
+
+test("dashboard, settings, exports, and accessibility are release-ready", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chromium", "desktop release flow");
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(page.getByText("Steps trend")).toBeVisible();
+  await expect(page.getByText("Sleep window")).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit Steps trend" }).click();
+  const chartEditor = page.getByRole("dialog", { name: "Edit chart" });
+  await chartEditor.getByLabel("Range").selectOption("7d");
+  await chartEditor.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("7D · Steps")).toBeVisible();
+  await page.getByRole("button", { name: "Move Steps trend down" }).click();
+  await expect(page.locator(".chart-card h3").nth(1)).toHaveText("Steps trend");
+
+  await page.getByRole("button", { name: "Open settings" }).click();
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  await settings.getByLabel("Theme").selectOption("dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const downloadPromise = page.waitForEvent("download");
+  await settings.getByRole("button", { name: "Export CSV" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("tala-entries.csv");
+  await settings.getByRole("button", { name: "Close settings" }).click();
+
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations.filter((violation) => ["critical", "serious"].includes(violation.impact ?? ""))).toEqual([]);
 });

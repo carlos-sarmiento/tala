@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import { addDays, dateRange, formatDateHeader, isWeekend } from "./dates";
 import { EntryCell } from "./EntryCell";
-import type { EntriesResponse, Entry, EntryPayload, Habit, Orientation } from "./types";
+import type { EntriesResponse, Entry, EntryPayload, Habit, HabitStats, Orientation } from "./types";
 
 interface CellFlags { pending?: boolean; error?: string }
 
@@ -17,7 +17,7 @@ function optimisticEntry(habit: Habit, date: string, payload: EntryPayload): Ent
     numeric_value: payload.numeric_value ?? null,
     time_value: payload.time_value ?? null,
     note: payload.note ?? null,
-    selected_option_ids: [],
+    selected_option_ids: payload.selected_option_ids ?? [],
     created_at: now,
     updated_at: now,
   };
@@ -29,14 +29,20 @@ export function GridPage({ orientation }: { orientation: Orientation }) {
   const [cellFlags, setCellFlags] = useState<Record<string, CellFlags>>({});
   const contextQuery = useQuery({ queryKey: ["context"], queryFn: api.context });
   const sectionsQuery = useQuery({ queryKey: ["sections"], queryFn: api.sections });
-  const habitsQuery = useQuery({ queryKey: ["habits"], queryFn: api.habits });
+  const habitsQuery = useQuery({ queryKey: ["habits"], queryFn: () => api.habits() });
   const today = contextQuery.data?.today;
   const from = today ? addDays(today, -27) : undefined;
+  const statsFrom = today ? addDays(today, -364) : undefined;
   const entriesKey = ["entries", from, today] as const;
   const entriesQuery = useQuery({
     queryKey: entriesKey,
     queryFn: () => api.entries(from!, today!),
     enabled: Boolean(from && today),
+  });
+  const statsQuery = useQuery({
+    queryKey: ["stats", statsFrom, today],
+    queryFn: () => api.stats(statsFrom!, today!),
+    enabled: Boolean(statsFrom && today),
   });
 
   const dates = useMemo(() => (from && today ? dateRange(from, today) : []), [from, today]);
@@ -46,16 +52,6 @@ export function GridPage({ orientation }: { orientation: Orientation }) {
     () => new Map((entriesQuery.data?.entries ?? []).map((entry) => [`${entry.habit_id}:${entry.local_date}`, entry])),
     [entriesQuery.data],
   );
-
-  useLayoutEffect(() => {
-    if (orientation === "timeline" && scrollRef.current && dates.length) {
-      const surface = scrollRef.current;
-      const frame = requestAnimationFrame(() => {
-        surface.scrollLeft = surface.scrollWidth - surface.clientWidth;
-      });
-      return () => cancelAnimationFrame(frame);
-    }
-  }, [orientation, dates.length, entriesQuery.isSuccess]);
 
   async function saveEntry(habit: Habit, date: string, payload: EntryPayload | null) {
     const key = `${habit.id}:${date}`;
@@ -69,7 +65,9 @@ export function GridPage({ orientation }: { orientation: Orientation }) {
       return { ...current, entries: payload ? [...remaining, optimisticEntry(habit, date, payload)] : remaining };
     });
     try {
-      const saved = payload ? await api.setEntry(habit.id, date, payload) : null;
+      const saved = payload
+        ? await api.setEntry(habit.id, date, payload)
+        : (await api.clearEntry(habit.id, date), null);
       queryClient.setQueryData<EntriesResponse>(entriesKey, (current) => {
         if (!current) return current;
         const remaining = current.entries.filter(
@@ -78,6 +76,7 @@ export function GridPage({ orientation }: { orientation: Orientation }) {
         return { ...current, entries: saved ? [...remaining, saved] : remaining };
       });
       setCellFlags((flags) => ({ ...flags, [key]: {} }));
+      void queryClient.invalidateQueries({ queryKey: ["stats"] });
     } catch (caught) {
       if (previous) queryClient.setQueryData(entriesKey, previous);
       const message = caught instanceof Error ? caught.message : "Unable to save entry";
@@ -86,10 +85,13 @@ export function GridPage({ orientation }: { orientation: Orientation }) {
     }
   }
 
-  if (contextQuery.isPending || sectionsQuery.isPending || habitsQuery.isPending || entriesQuery.isPending) {
+  if (
+    contextQuery.isPending || sectionsQuery.isPending || habitsQuery.isPending ||
+    entriesQuery.isPending || statsQuery.isPending
+  ) {
     return <div className="loading-panel" role="status">Loading Tala…</div>;
   }
-  const failure = contextQuery.error ?? sectionsQuery.error ?? habitsQuery.error ?? entriesQuery.error;
+  const failure = contextQuery.error ?? sectionsQuery.error ?? habitsQuery.error ?? entriesQuery.error ?? statsQuery.error;
   if (failure || !contextQuery.data || !today) {
     return <div className="error-panel" role="alert">{failure instanceof Error ? failure.message : "Unable to load Tala"}</div>;
   }
@@ -111,6 +113,7 @@ export function GridPage({ orientation }: { orientation: Orientation }) {
             entriesByCell={entriesByCell}
             flags={cellFlags}
             profile={contextQuery.data.profile}
+            stats={statsQuery.data?.habits ?? []}
             onSave={saveEntry}
           />
         ) : (
@@ -122,6 +125,7 @@ export function GridPage({ orientation }: { orientation: Orientation }) {
             entriesByCell={entriesByCell}
             flags={cellFlags}
             profile={contextQuery.data.profile}
+            stats={statsQuery.data?.habits ?? []}
             onSave={saveEntry}
           />
         )}
@@ -141,10 +145,11 @@ type GridProps = {
   entriesByCell: Map<string, Entry>;
   flags: Record<string, CellFlags>;
   profile: ReturnType<typeof api.context> extends Promise<infer T> ? T extends { profile: infer P } ? P : never : never;
+  stats: HabitStats[];
   onSave: (habit: Habit, date: string, payload: EntryPayload | null) => Promise<void>;
 };
 
-function TimelineGrid({ habits, sections, dates, today, entriesByCell, flags, profile, onSave }: GridProps) {
+function TimelineGrid({ habits, sections, dates, today, entriesByCell, flags, profile, stats, onSave }: GridProps) {
   const sectionName = new Map(sections.map((section) => [section.id, section.name]));
   const grouped = sections.map((section) => ({ section, habits: habits.filter((habit) => habit.section_id === section.id) }));
   let rowIndex = 0;
@@ -166,7 +171,9 @@ function TimelineGrid({ habits, sections, dates, today, entriesByCell, flags, pr
               const key = `${habit.id}:${date}`;
               return <EntryCell key={key} habit={habit} entry={entriesByCell.get(key)} date={date} today={today} profile={profile} row={currentRow} column={column} pending={Boolean(flags[key]?.pending)} error={flags[key]?.error} onSave={(payload) => onSave(habit, date, payload)} />;
             }),
-            <div key={`streak-${habit.id}`} className="streak-cell" aria-label={`${habit.name} streak summary pending milestone 2`}>—</div>,
+            <div key={`streak-${habit.id}`} className="streak-cell" aria-label={`${habit.name} tracking streak`}>
+              {habit.show_streaks ? stats.find((item) => item.habit_id === habit.id)?.tracking_current_streak ?? 0 : "—"}
+            </div>,
           ];
         });
         return [sectionRow, ...rows];

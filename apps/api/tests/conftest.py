@@ -12,8 +12,9 @@ from alembic import command
 
 API_ROOT = Path(__file__).resolve().parents[1]
 DATABASE_PATH = API_ROOT / "test-habit-ledger.db"
+DATABASE_URL = os.environ.get("HABIT_LEDGER_TEST_DATABASE_URL", f"sqlite:///{DATABASE_PATH}")
 
-os.environ["HABIT_LEDGER_DATABASE_URL"] = f"sqlite:///{DATABASE_PATH}"
+os.environ["HABIT_LEDGER_DATABASE_URL"] = DATABASE_URL
 os.environ["HABIT_LEDGER_WEB_ACCESS_TOKEN"] = "test-web-token-0123456789"
 os.environ["HABIT_LEDGER_MCP_BEARER_TOKEN"] = "test-mcp-token-0123456789"
 os.environ["HABIT_LEDGER_CORS_ORIGINS"] = '["http://localhost:5173"]'
@@ -24,12 +25,16 @@ from habit_ledger_api.main import app  # noqa: E402
 
 @pytest.fixture(scope="session", autouse=True)
 def migrated_database() -> None:
-    DATABASE_PATH.unlink(missing_ok=True)
+    if DATABASE_URL.startswith("sqlite"):
+        DATABASE_PATH.unlink(missing_ok=True)
     config = Config(str(API_ROOT / "alembic.ini"))
     config.set_main_option("script_location", str(API_ROOT / "alembic"))
     command.upgrade(config, "head")
     yield
-    DATABASE_PATH.unlink(missing_ok=True)
+    if DATABASE_URL.startswith("sqlite"):
+        DATABASE_PATH.unlink(missing_ok=True)
+    else:
+        command.downgrade(config, "base")
 
 
 @pytest.fixture
@@ -47,3 +52,8 @@ async def client(migrated_database: None) -> AsyncIterator[httpx.AsyncClient]:
 @pytest.fixture
 def web_headers() -> dict[str, str]:
     return {"X-Habit-Ledger-Token": "test-web-token-0123456789"}
+
+
+@pytest.fixture
+def mcp_headers() -> dict[str, str]:
+    return {"Authorization": f"Bearer {os.environ['HABIT_LEDGER_MCP_BEARER_TOKEN']}"}

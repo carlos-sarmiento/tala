@@ -1,6 +1,9 @@
 import { Navigate, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
 import { AppShell } from "./AppShell";
 import { GridPage } from "./GridPage";
+
+const DashboardPage = lazy(() => import("./DashboardPage").then((module) => ({ default: module.DashboardPage })));
 
 const rootRoute = createRootRoute({ component: AppShell });
 const indexRoute = createRoute({
@@ -13,7 +16,7 @@ const overviewRoute = createRoute({ getParentRoute: () => rootRoute, path: "/ove
 const dashboardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/dashboard",
-  component: () => <section className="placeholder-panel"><p className="eyebrow">Milestone 2</p><h1>Dashboard</h1><p>Statistics and charts will build on the same server-backed entries.</p></section>,
+  component: () => <Suspense fallback={<div className="loading-panel" role="status">Building insights…</div>}><DashboardPage /></Suspense>,
 });
 
 const routeTree = rootRoute.addChildren([indexRoute, timelineRoute, overviewRoute, dashboardRoute]);

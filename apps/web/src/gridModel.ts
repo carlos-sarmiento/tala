@@ -31,19 +31,41 @@ export function goalSatisfied(habit: Habit, entry: Entry | undefined): boolean |
     if (habit.goal_operator === "at_most") return value <= goal;
   }
   if (habit.type === "time" && habit.time_goal !== null && entry.time_value !== null) {
-    if (habit.goal_operator === "before") return entry.time_value <= habit.time_goal;
+    if (habit.goal_operator === "before") return entry.time_value < habit.time_goal;
     if (habit.goal_operator === "at") return entry.time_value === habit.time_goal;
-    if (habit.goal_operator === "after") return entry.time_value >= habit.time_goal;
+    if (habit.goal_operator === "after") return entry.time_value > habit.time_goal;
   }
   return null;
 }
 
 export function conditionalColor(habit: Habit, entry: Entry | undefined): string | undefined {
-  if (!habit.conditional_styling_enabled || entry?.numeric_value === null || !entry) return undefined;
-  const value = Number(entry.numeric_value);
-  return habit.conditional_bands.find(
-    (band) => band.upper_numeric === null || value < Number(band.upper_numeric),
-  )?.color;
+  if (!habit.conditional_styling_enabled || !entry) return undefined;
+  if (entry.numeric_value !== null) {
+    const value = Number(entry.numeric_value);
+    return habit.conditional_bands.find(
+      (band) => band.upper_numeric === null || value < Number(band.upper_numeric),
+    )?.color;
+  }
+  if (entry.time_value !== null) {
+    const toMinutes = (value: string) => {
+      const [hour, minute] = value.split(":").map(Number);
+      return hour * 60 + minute;
+    };
+    const bounds = habit.conditional_bands
+      .map((band) => band.upper_time)
+      .filter((value): value is string => value !== null)
+      .map(toMinutes);
+    const crossesMidnight = bounds.some((value) => value >= 12 * 60);
+    const normalize = (value: string) => {
+      const raw = toMinutes(value);
+      return crossesMidnight && raw < 12 * 60 ? raw + 24 * 60 : raw;
+    };
+    const value = normalize(entry.time_value);
+    return habit.conditional_bands.find(
+      (band) => band.upper_time === null || value < normalize(band.upper_time),
+    )?.color;
+  }
+  return undefined;
 }
 
 export function formatCellValue(habit: Habit, entry: Entry | undefined, profile: Profile): string {

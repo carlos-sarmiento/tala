@@ -85,5 +85,26 @@ describe("grid model", () => {
     const record = entry({ numeric_value: null, time_value: "06:30" });
     expect(formatCellValue(wake, record, profile)).toBe("6:30 AM");
     expect(goalSatisfied(wake, record)).toBe(true);
+    expect(goalSatisfied(wake, entry({ numeric_value: null, time_value: "07:00" }))).toBe(false);
+  });
+
+  it("orders post-midnight time bands after evening values", () => {
+    const windDown = habit({
+      type: "time",
+      unit: null,
+      numeric_goal: null,
+      time_goal: "22:30",
+      goal_operator: "before",
+      conditional_styling_enabled: true,
+      conditional_bands: [
+        { id: "early", color: "#dcfce7", upper_numeric: null, upper_time: "23:00", sort_order: 0 },
+        { id: "late", color: "#fef3c7", upper_numeric: null, upper_time: "01:00", sort_order: 1 },
+        { id: "very-late", color: "#fee2e2", upper_numeric: null, upper_time: null, sort_order: 2 },
+      ],
+    });
+
+    expect(conditionalColor(windDown, entry({ numeric_value: null, time_value: "22:30" }))).toBe("#dcfce7");
+    expect(conditionalColor(windDown, entry({ numeric_value: null, time_value: "00:30" }))).toBe("#fef3c7");
+    expect(conditionalColor(windDown, entry({ numeric_value: null, time_value: "01:30" }))).toBe("#fee2e2");
   });
 });

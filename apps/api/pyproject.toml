@@ -34,6 +34,7 @@ packages = ["src/habit_ledger_api"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --disable-warnings --strict-markers"
+markers = ["performance: bounded scale and latency checks"]
 
 [tool.ruff]
 line-length = 100

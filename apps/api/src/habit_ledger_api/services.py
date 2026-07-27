@@ -5,11 +5,24 @@ from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from .errors import ApplicationError
-from .models import Entry, Habit, Profile, Section
-from .schemas import EntryWrite, HabitCreate, HabitPatch, HabitReorder, SectionCreate, SectionPatch
+from .models import ChartConfig, ConditionalBand, Entry, Habit, Profile, Section, SelectOption
+from .schemas import (
+    ChartCreate,
+    ChartPatch,
+    ConditionalBandWrite,
+    EntryWrite,
+    HabitCreate,
+    HabitPatch,
+    HabitReorder,
+    ProfilePatch,
+    SectionCreate,
+    SectionPatch,
+    SelectOptionWrite,
+)
 from .time_values import TimeParseError, parse_time_input
 
 
@@ -24,6 +37,20 @@ def get_profile(session: Session) -> Profile:
 
 def today_for_profile(profile: Profile) -> date:
     return datetime.now(ZoneInfo(profile.timezone)).date()
+
+
+def patch_profile(session: Session, payload: ProfilePatch) -> Profile:
+    profile = get_profile(session)
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(profile, field, value)
+    if payload.timezone is not None:
+        try:
+            ZoneInfo(payload.timezone)
+        except Exception as error:
+            raise ApplicationError("Unknown timezone", "invalid_timezone") from error
+    session.commit()
+    session.refresh(profile)
+    return profile
 
 
 def list_sections(session: Session) -> list[Section]:
@@ -81,13 +108,17 @@ def get_habit(session: Session, habit_id: uuid.UUID) -> Habit:
 
 
 def create_habit(session: Session, payload: HabitCreate) -> Habit:
-    values = payload.model_dump(exclude={"time_goal"})
+    if session.get(Section, payload.section_id) is None:
+        raise ApplicationError("Section not found", "section_not_found", 404)
+    values = payload.model_dump(exclude={"time_goal", "select_options", "conditional_bands"})
     if payload.time_goal is not None:
         try:
             values["time_goal"] = parse_time_input(payload.time_goal)
         except TimeParseError as error:
             raise ApplicationError(str(error), "invalid_time") from error
     habit = Habit(**values)
+    habit.select_options = build_select_options(payload.select_options)
+    habit.conditional_bands = build_conditional_bands(payload.conditional_bands)
     session.add(habit)
     session.commit()
     return get_habit(session, habit.id)
@@ -95,7 +126,10 @@ def create_habit(session: Session, payload: HabitCreate) -> Habit:
 
 def patch_habit(session: Session, habit_id: uuid.UUID, payload: HabitPatch) -> Habit:
     habit = get_habit(session, habit_id)
-    values = payload.model_dump(exclude_unset=True, exclude={"time_goal"})
+    values = payload.model_dump(
+        exclude_unset=True,
+        exclude={"time_goal", "select_options", "conditional_bands"},
+    )
     if "active_weekdays" in values:
         weekdays = values["active_weekdays"]
         if not weekdays or any(day not in range(7) for day in weekdays):
@@ -110,6 +144,18 @@ def patch_habit(session: Session, habit_id: uuid.UUID, payload: HabitPatch) -> H
             raise ApplicationError(str(error), "invalid_time") from error
     for field, value in values.items():
         setattr(habit, field, value)
+    if payload.select_options is not None:
+        if habit.type != "select":
+            raise ApplicationError("Only select habits can define options", "invalid_options")
+        habit.select_options = build_select_options(payload.select_options)
+    if payload.conditional_bands is not None:
+        if habit.type not in {"numeric", "time"}:
+            raise ApplicationError(
+                "Only numeric and time habits can define conditional bands",
+                "invalid_conditional_bands",
+            )
+        habit.conditional_bands = build_conditional_bands(payload.conditional_bands)
+    validate_habit_configuration(habit)
     session.commit()
     return get_habit(session, habit.id)
 
@@ -159,6 +205,7 @@ def set_entry(
         "time_value": None,
         "note": payload.note,
     }
+    selected_options: list[SelectOption] = []
     if payload.boolean_state == "skip":
         values["boolean_state"] = "skip"
     elif habit.type == "boolean" and payload.boolean_state == "done":
@@ -170,6 +217,26 @@ def set_entry(
             values["time_value"] = parse_time_input(payload.time_value)
         except TimeParseError as error:
             raise ApplicationError(str(error), "invalid_time") from error
+    elif habit.type == "select" and payload.selected_option_ids is not None:
+        option_ids = list(dict.fromkeys(payload.selected_option_ids))
+        valid = {option.id: option for option in habit.select_options}
+        if not option_ids:
+            raise ApplicationError("Select entries require at least one option", "invalid_options")
+        if any(option_id not in valid for option_id in option_ids):
+            raise ApplicationError("Entry includes an unknown select option", "invalid_options")
+        if not habit.multi_select and len(option_ids) > 1:
+            raise ApplicationError("This habit allows only one option", "too_many_options")
+        selected_options = [valid[option_id] for option_id in option_ids]
+    elif payload.note is not None and all(
+        value is None
+        for value in (
+            payload.boolean_state,
+            payload.numeric_value,
+            payload.time_value,
+            payload.selected_option_ids,
+        )
+    ):
+        pass
     else:
         raise ApplicationError(
             f"Payload does not match the {habit.type} habit type", "invalid_entry_payload"
@@ -187,7 +254,31 @@ def set_entry(
         for field, value in values.items():
             setattr(entry, field, value)
         entry.selected_options.clear()
-    session.commit()
+    entry.selected_options = selected_options
+    try:
+        session.commit()
+    except IntegrityError as error:
+        session.rollback()
+        entry = session.scalar(
+            select(Entry)
+            .where(Entry.habit_id == habit_id, Entry.local_date == local_date)
+            .options(selectinload(Entry.selected_options))
+        )
+        if entry is None:
+            raise ApplicationError(
+                "The entry could not be saved", "entry_conflict", 409
+            ) from error
+        retry_habit = get_habit(session, habit_id)
+        retry_selected: list[SelectOption] = []
+        if payload.selected_option_ids:
+            valid = {option.id: option for option in retry_habit.select_options}
+            retry_selected = [
+                valid[option_id] for option_id in dict.fromkeys(payload.selected_option_ids)
+            ]
+        for field, value in values.items():
+            setattr(entry, field, value)
+        entry.selected_options = retry_selected
+        session.commit()
     session.refresh(entry)
     return (
         session.scalar(
@@ -204,3 +295,105 @@ def clear_entry(session: Session, habit_id: uuid.UUID, local_date: date) -> None
     if entry is not None:
         session.delete(entry)
         session.commit()
+
+
+def build_select_options(items: list[SelectOptionWrite]) -> list[SelectOption]:
+    return [
+        SelectOption(
+            id=item.id or uuid.uuid4(),
+            label=item.label,
+            color=item.color,
+            sort_order=item.sort_order,
+        )
+        for item in items
+    ]
+
+
+def build_conditional_bands(items: list[ConditionalBandWrite]) -> list[ConditionalBand]:
+    bands: list[ConditionalBand] = []
+    for item in items:
+        try:
+            upper_time = parse_time_input(item.upper_time) if item.upper_time is not None else None
+        except TimeParseError as error:
+            raise ApplicationError(str(error), "invalid_time") from error
+        bands.append(
+            ConditionalBand(
+                id=item.id or uuid.uuid4(),
+                color=item.color,
+                upper_numeric=item.upper_numeric,
+                upper_time=upper_time,
+                sort_order=item.sort_order,
+            )
+        )
+    return bands
+
+
+def validate_habit_configuration(habit: Habit) -> None:
+    if habit.type == "select" and not habit.select_options:
+        raise ApplicationError("Select habits require at least one option", "invalid_options")
+    if habit.type == "numeric":
+        allowed = {None, "at_least", "exactly", "at_most"}
+        if habit.time_goal is not None or habit.goal_operator not in allowed:
+            raise ApplicationError("Invalid numeric goal configuration", "invalid_goal")
+        if (habit.numeric_goal is None) != (habit.goal_operator is None):
+            raise ApplicationError("Numeric goals require a value and operator", "invalid_goal")
+    elif habit.type == "time":
+        allowed = {None, "before", "at", "after"}
+        if habit.numeric_goal is not None or habit.goal_operator not in allowed:
+            raise ApplicationError("Invalid time goal configuration", "invalid_goal")
+        if (habit.time_goal is None) != (habit.goal_operator is None):
+            raise ApplicationError("Time goals require a time and operator", "invalid_goal")
+    elif any(
+        value is not None for value in (habit.numeric_goal, habit.time_goal, habit.goal_operator)
+    ):
+        raise ApplicationError(
+            "This habit type cannot define a numeric or time goal", "invalid_goal"
+        )
+
+    bands = sorted(habit.conditional_bands, key=lambda band: band.sort_order)
+    if habit.conditional_styling_enabled and not bands:
+        raise ApplicationError("Conditional styling requires at least one band", "invalid_bands")
+    for index, band in enumerate(bands):
+        final = index == len(bands) - 1
+        bound = band.upper_numeric if habit.type == "numeric" else band.upper_time
+        wrong_bound = band.upper_time if habit.type == "numeric" else band.upper_numeric
+        if habit.type not in {"numeric", "time"} or wrong_bound is not None:
+            raise ApplicationError("Conditional bands do not match the habit type", "invalid_bands")
+        if (final and bound is not None) or (not final and bound is None):
+            raise ApplicationError("The final conditional band must be unbounded", "invalid_bands")
+    numeric_bounds = [band.upper_numeric for band in bands if band.upper_numeric is not None]
+    if numeric_bounds != sorted(set(numeric_bounds)):
+        raise ApplicationError("Numeric conditional band bounds must increase", "invalid_bands")
+
+
+def list_charts(session: Session) -> list[ChartConfig]:
+    return list(
+        session.scalars(select(ChartConfig).order_by(ChartConfig.sort_order, ChartConfig.name))
+    )
+
+
+def create_chart(session: Session, payload: ChartCreate) -> ChartConfig:
+    chart = ChartConfig(**payload.model_dump())
+    session.add(chart)
+    session.commit()
+    session.refresh(chart)
+    return chart
+
+
+def patch_chart(session: Session, chart_id: uuid.UUID, payload: ChartPatch) -> ChartConfig:
+    chart = session.get(ChartConfig, chart_id)
+    if chart is None:
+        raise ApplicationError("Chart not found", "chart_not_found", 404)
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(chart, field, value)
+    session.commit()
+    session.refresh(chart)
+    return chart
+
+
+def delete_chart(session: Session, chart_id: uuid.UUID) -> None:
+    chart = session.get(ChartConfig, chart_id)
+    if chart is None:
+        raise ApplicationError("Chart not found", "chart_not_found", 404)
+    session.delete(chart)
+    session.commit()

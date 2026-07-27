@@ -220,6 +220,14 @@ a,
   scrollbar-width: thin;
 }
 
+.grid-surface.timeline {
+  direction: rtl;
+}
+
+.grid-surface.timeline .timeline-table {
+  direction: ltr;
+}
+
 .timeline-table,
 .overview-table {
   display: grid;

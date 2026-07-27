@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .database import SessionLocal
-from .models import ConditionalBand, Entry, Habit, Profile, Section, SelectOption
+from .models import ChartConfig, ConditionalBand, Entry, Habit, Profile, Section, SelectOption
 
 SEED_NAMESPACE = uuid.UUID("8614c04e-48b9-4f47-a10c-c6787ce7e509")
 DEFAULT_BASE_DATE = date(2026, 7, 27)
@@ -24,6 +24,7 @@ def seed_database(session: Session, base_date: date = DEFAULT_BASE_DATE) -> None
         return
 
     now = datetime(2026, 7, 27, 12, tzinfo=UTC)
+    history_start = datetime.combine(base_date - timedelta(days=27), time.min, tzinfo=UTC)
     profile = Profile(
         id=seed_id("profile", "default"),
         timezone="America/Chicago",
@@ -120,7 +121,7 @@ def seed_database(session: Session, base_date: date = DEFAULT_BASE_DATE) -> None
             goal_operator=operator,
             multi_select=name == "Workout",
             conditional_styling_enabled=name == "Steps",
-            created_at=now,
+            created_at=history_start,
             updated_at=now,
         )
         habits[name] = habit
@@ -162,6 +163,40 @@ def seed_database(session: Session, base_date: date = DEFAULT_BASE_DATE) -> None
     ]
     habits["Mood"].select_options = mood_options
     habits["Workout"].select_options = workout_options
+    session.add_all(
+        [
+            ChartConfig(
+                id=seed_id("chart", "steps-trend"),
+                name="Steps trend",
+                type="line",
+                range_kind="30d",
+                config={"habit_ids": [str(habits["Steps"].id)]},
+                sort_order=0,
+                created_at=now,
+                updated_at=now,
+            ),
+            ChartConfig(
+                id=seed_id("chart", "meditation-heatmap"),
+                name="Meditation consistency",
+                type="heatmap",
+                range_kind="90d",
+                config={"habit_ids": [str(habits["Meditate"].id)]},
+                sort_order=1,
+                created_at=now,
+                updated_at=now,
+            ),
+            ChartConfig(
+                id=seed_id("chart", "sleep-span"),
+                name="Sleep window",
+                type="span",
+                range_kind="30d",
+                config={"habit_ids": [str(habits["Wind down"].id), str(habits["Wake up"].id)]},
+                sort_order=2,
+                created_at=now,
+                updated_at=now,
+            ),
+        ]
+    )
     session.flush()
 
     def add_entry(name: str, day: date, **values: object) -> Entry:

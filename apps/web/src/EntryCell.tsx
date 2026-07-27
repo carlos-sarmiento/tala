@@ -1,5 +1,12 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react";
 import { cellState, conditionalColor, formatCellValue, goalSatisfied } from "./gridModel";
 import type { Entry, EntryPayload, Habit, Profile } from "./types";
 
@@ -15,7 +22,6 @@ interface EntryCellProps {
   error?: string;
   onSave: (payload: EntryPayload | null) => Promise<void>;
 }
-
 function compactViewport(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(max-width: 768px)").matches;
 }
@@ -25,21 +31,42 @@ export function EntryCell(props: EntryCellProps) {
   const state = cellState(habit, entry, date, today);
   const goal = goalSatisfied(habit, entry);
   const [editing, setEditing] = useState(false);
+  const [dialogMode, setDialogMode] = useState<"value" | "note" | null>(null);
   const [draft, setDraft] = useState("");
+  const [noteDraft, setNoteDraft] = useState("");
+  const [selectDraft, setSelectDraft] = useState<string[]>([]);
   const [validationError, setValidationError] = useState<string>();
   const inputRef = useRef<HTMLInputElement>(null);
-  const editable = state !== "excluded" && state !== "future" && habit.type !== "select";
+  const editable = state !== "excluded" && state !== "future";
   const value = formatCellValue(habit, entry, profile);
 
   useEffect(() => {
     if (editing && !compactViewport()) inputRef.current?.focus();
   }, [editing]);
 
+  function openDialog(mode: "value" | "note") {
+    if (!editable || pending) return;
+    setDialogMode(mode);
+    setNoteDraft(entry?.note ?? "");
+    setSelectDraft(entry?.selected_option_ids ?? []);
+    setDraft(entry?.numeric_value ?? entry?.time_value ?? "");
+    setValidationError(undefined);
+  }
+
   function beginEditing() {
     if (!editable || pending) return;
     if (habit.type === "boolean") {
-      const next = state === "done" ? { boolean_state: "skip" as const } : state === "skip" ? null : { boolean_state: "done" as const };
+      const next =
+        state === "done"
+          ? { boolean_state: "skip" as const, note: entry?.note }
+          : state === "skip"
+            ? null
+            : { boolean_state: "done" as const, note: entry?.note };
       void onSave(next).catch(() => undefined);
+      return;
+    }
+    if (habit.type === "select" || compactViewport()) {
+      openDialog("value");
       return;
     }
     setDraft(entry?.numeric_value ?? entry?.time_value ?? "");
@@ -47,37 +74,75 @@ export function EntryCell(props: EntryCellProps) {
     setEditing(true);
   }
 
-  async function commit() {
+  function typedPayload(note = entry?.note): EntryPayload | null {
+    if (entry?.boolean_state) return { boolean_state: entry.boolean_state, note };
+    if (entry?.numeric_value !== null && entry?.numeric_value !== undefined) {
+      return { numeric_value: entry.numeric_value, note };
+    }
+    if (entry?.time_value) return { time_value: entry.time_value, note };
+    if (entry?.selected_option_ids.length) {
+      return { selected_option_ids: entry.selected_option_ids, note };
+    }
+    return note ? { note } : null;
+  }
+
+  async function commitInline() {
     const normalized = draft.trim();
     if (!normalized) {
-      try {
-        await onSave(null);
-        setEditing(false);
-      } catch {
-        // The cell retains its editor while the persisted error is shown in-grid.
-      }
+      await onSave(null);
+      setEditing(false);
       return;
     }
-    if (habit.type === "numeric") {
-      if (!Number.isFinite(Number(normalized))) {
-        setValidationError("Enter a valid number");
-        inputRef.current?.focus();
-        return;
-      }
-      try {
-        await onSave({ numeric_value: normalized, note: entry?.note });
-        setEditing(false);
-      } catch {
-        return;
-      }
-    } else {
-      try {
-        await onSave({ time_value: normalized, note: entry?.note });
-        setEditing(false);
-      } catch {
-        return;
-      }
+    if (habit.type === "numeric" && !Number.isFinite(Number(normalized))) {
+      setValidationError("Enter a valid number");
+      inputRef.current?.focus();
+      return;
     }
+    const payload =
+      habit.type === "numeric"
+        ? { numeric_value: normalized, note: entry?.note }
+        : { time_value: normalized, note: entry?.note };
+    try {
+      await onSave(payload);
+      setEditing(false);
+    } catch {
+      // Persisted error state remains visible on the cell.
+    }
+  }
+
+  async function commitDialog() {
+    try {
+      if (dialogMode === "note") {
+        await onSave(typedPayload(noteDraft.trim() || null));
+      } else if (habit.type === "select") {
+        if (!selectDraft.length) await onSave(null);
+        else await onSave({ selected_option_ids: selectDraft, note: noteDraft.trim() || null });
+      } else {
+        const normalized = draft.trim();
+        if (!normalized) await onSave(noteDraft.trim() ? { note: noteDraft.trim() } : null);
+        else if (habit.type === "numeric") {
+          if (!Number.isFinite(Number(normalized))) {
+            setValidationError("Enter a valid number");
+            return;
+          }
+          await onSave({ numeric_value: normalized, note: noteDraft.trim() || null });
+        } else {
+          await onSave({ time_value: normalized, note: noteDraft.trim() || null });
+        }
+      }
+      setDialogMode(null);
+    } catch {
+      // Keep the editor open so the user can retry without losing the draft.
+    }
+  }
+
+  function toggleOption(optionId: string) {
+    setSelectDraft((current) => {
+      if (!habit.multi_select) return current.includes(optionId) ? [] : [optionId];
+      return current.includes(optionId)
+        ? current.filter((id) => id !== optionId)
+        : [...current, optionId];
+    });
   }
 
   function moveFocus(key: string) {
@@ -98,6 +163,11 @@ export function EntryCell(props: EntryCellProps) {
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key.startsWith("Arrow") && moveFocus(event.key)) {
       event.preventDefault();
+      return;
+    }
+    if (event.key.toLowerCase() === "n" && editable) {
+      event.preventDefault();
+      openDialog("note");
       return;
     }
     if (event.key.toLowerCase() === "s" && editable) {
@@ -124,29 +194,6 @@ export function EntryCell(props: EntryCellProps) {
     ...(color ? { "--cell-band": color } : {}),
   } as CSSProperties;
 
-  const editor = (
-    <div className="editor-field">
-      <label htmlFor={`editor-${habit.id}-${date}`}>{habit.name} · {date}</label>
-      <input
-        ref={inputRef}
-        id={`editor-${habit.id}-${date}`}
-        value={draft}
-        inputMode={habit.type === "numeric" ? "decimal" : "text"}
-        aria-invalid={Boolean(validationError)}
-        onChange={(event) => setDraft(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") void commit();
-          if (event.key === "Escape") setEditing(false);
-          event.stopPropagation();
-        }}
-        onBlur={() => {
-          if (!compactViewport()) void commit();
-        }}
-      />
-      {validationError && <span role="alert">{validationError}</span>}
-    </div>
-  );
-
   return (
     <>
       <div
@@ -163,11 +210,37 @@ export function EntryCell(props: EntryCellProps) {
         style={style}
         aria-label={ariaLabel}
         aria-disabled={!editable}
-        title={ariaLabel}
+        title={`${ariaLabel}. Press N or double-click to edit note.`}
         onClick={handleClick}
+        onDoubleClick={(event) => {
+          event.preventDefault();
+          openDialog("note");
+        }}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          openDialog("note");
+        }}
         onKeyDown={handleKeyDown}
       >
-        {editing && !compactViewport() ? editor : (
+        {editing && !compactViewport() ? (
+          <div className="editor-field">
+            <label htmlFor={`editor-${habit.id}-${date}`}>{habit.name} · {date}</label>
+            <input
+              ref={inputRef}
+              id={`editor-${habit.id}-${date}`}
+              value={draft}
+              inputMode={habit.type === "numeric" ? "decimal" : "text"}
+              aria-invalid={Boolean(validationError)}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") void commitInline();
+                if (event.key === "Escape") setEditing(false);
+                event.stopPropagation();
+              }}
+              onBlur={() => void commitInline()}
+            />
+          </div>
+        ) : (
           <span className="cell-value">
             {state === "excluded" ? "⊘" : state === "missed" ? "·" : state === "future" ? "" : value}
           </span>
@@ -177,15 +250,51 @@ export function EntryCell(props: EntryCellProps) {
         {pending && <span className="pending-marker" aria-hidden="true">…</span>}
         {error && <span className="error-marker" aria-hidden="true">!</span>}
       </div>
-      <Dialog.Root open={editing && compactViewport()} onOpenChange={setEditing}>
+      <Dialog.Root open={dialogMode !== null} onOpenChange={(open) => !open && setDialogMode(null)}>
         <Dialog.Portal>
           <Dialog.Overlay className="sheet-overlay" />
           <Dialog.Content className="editor-sheet" aria-describedby={undefined}>
-            <Dialog.Title>Edit entry</Dialog.Title>
-            {editor}
+            <Dialog.Title>{dialogMode === "note" ? "Entry note" : `Edit ${habit.name}`}</Dialog.Title>
+            {dialogMode === "value" && habit.type === "select" ? (
+              <div className="select-editor" role="group" aria-label={`${habit.name} options`}>
+                {habit.select_options.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    className={selectDraft.includes(option.id) ? "select-choice selected" : "select-choice"}
+                    aria-pressed={selectDraft.includes(option.id)}
+                    onClick={() => toggleOption(option.id)}
+                  >
+                    <i style={{ background: option.color }} />{option.label}
+                  </button>
+                ))}
+              </div>
+            ) : dialogMode === "value" ? (
+              <div className="form-field">
+                <label htmlFor={`sheet-${habit.id}-${date}`}>{habit.type === "numeric" ? "Value" : "Time"}</label>
+                <input
+                  id={`sheet-${habit.id}-${date}`}
+                  value={draft}
+                  inputMode={habit.type === "numeric" ? "decimal" : "text"}
+                  onChange={(event) => setDraft(event.target.value)}
+                />
+              </div>
+            ) : null}
+            <div className="form-field">
+              <label htmlFor={`note-${habit.id}-${date}`}>Note</label>
+              <textarea
+                id={`note-${habit.id}-${date}`}
+                value={noteDraft}
+                maxLength={500}
+                rows={4}
+                placeholder="What made this day different?"
+                onChange={(event) => setNoteDraft(event.target.value)}
+              />
+            </div>
+            {validationError && <p className="form-error" role="alert">{validationError}</p>}
             <div className="sheet-actions">
               <Dialog.Close asChild><button type="button" className="secondary-button">Cancel</button></Dialog.Close>
-              <button type="button" className="primary-button" onClick={() => void commit()}>Save</button>
+              <button type="button" className="primary-button" onClick={() => void commitDialog()}>Save</button>
             </div>
           </Dialog.Content>
         </Dialog.Portal>

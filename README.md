@@ -5,21 +5,26 @@ technical identifier while the product is named **Tala**.
 
 The authoritative V1 specification is [the implementation brief](../docs/implementation-brief.md).
 
-## Current milestone
+## V1 status
 
-The first logging vertical slice is implemented:
+All planned V1 phases are implemented:
 
 - React/Vite Timeline and Overview grids.
-- Boolean, numeric, and time entry editing.
+- Boolean, numeric, time, and single/multi-Select entry editing.
 - Skip, excluded, pending, error, note, goal, today, and weekend states.
 - Optimistic writes persisted through FastAPI.
 - SQLite storage through SQLAlchemy and Alembic.
-- Deterministic 28-day fixture dataset.
+- Habit/section creation, editing, ordering, archive, and restore.
+- Separate tracking and goal streaks, rates, perfect days, averages, and daily points.
+- Saved summary, heatmap, line, and paired-time Span charts with range filtering and ordering.
+- Versioned JSON round-trip backup/import and goal-aware CSV export.
+- Eleven authenticated MCP tools with an additive-only write boundary and audit logging.
+- Deterministic 28-day fixtures and a 200-habit × 2,000-day scale test.
 - Separate browser and MCP access boundaries.
 - Desktop and Pixel-sized browser coverage.
 
-Select editing, streak computation, Dashboard charts, full MCP tools, and import/export are
-subsequent V1 milestones.
+Dashboard, management, and settings code are lazy-loaded so the charting dependency does
+not inflate the daily logging route.
 
 ## Requirements
 
@@ -68,6 +73,12 @@ The browser API requires `X-Habit-Ledger-Token`. MCP uses a separate bearer toke
 The Vite token is appropriate only for local development; production must place Tala
 behind a trusted access proxy and must not expose an embedded browser secret as the sole
 security control.
+
+Operational guides:
+
+- [Safe deployment and access-proxy contract](docs/deployment.md)
+- [Backup and restore](docs/backup-restore.md)
+- [SQLite to PostgreSQL migration](docs/sqlite-to-postgresql.md)
 
 ## Repository layout
 
