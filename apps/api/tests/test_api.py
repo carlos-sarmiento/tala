@@ -17,6 +17,23 @@ async def test_health_is_public(client: httpx.AsyncClient) -> None:
     assert response.json() == {"status": "ok"}
 
 
+async def test_openapi_schema_and_interactive_docs_are_public(client: httpx.AsyncClient) -> None:
+    schema = await client.get("/api/openapi.json")
+    swagger = await client.get("/api/docs")
+    redoc = await client.get("/api/redoc")
+
+    assert schema.status_code == 200
+    assert schema.json()["info"] == {
+        "title": "Tala API",
+        "version": "1.0.0",
+    }
+    assert "/api/habits" in schema.json()["paths"]
+    assert swagger.status_code == 200
+    assert "/api/openapi.json" in swagger.text
+    assert redoc.status_code == 200
+    assert "/api/openapi.json" in redoc.text
+
+
 async def test_browser_api_requires_access_token(client: httpx.AsyncClient) -> None:
     response = await client.get("/api/context")
     assert response.status_code == 401

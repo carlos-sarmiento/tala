@@ -34,7 +34,9 @@ test("Pixel-sized overview uses the mobile time editor", async ({ page }, testIn
 
   const dialog = page.getByRole("dialog", { name: "Edit Wake up" });
   await expect(dialog).toBeVisible();
-  await dialog.getByLabel("Time").fill("7:30am");
+  const timeEditor = dialog.getByLabel("Time of day");
+  await expect(timeEditor).toHaveAttribute("type", "time");
+  await timeEditor.fill("07:30");
   await dialog.getByRole("button", { name: "Save" }).click();
 
   await expect(wake).toHaveAttribute("aria-label", /Wake up, .* 7:30 AM/);
@@ -59,7 +61,7 @@ test("select entries, notes, and habit management work end to end", async ({ pag
   await page.getByRole("button", { name: "Habits" }).click();
   const manager = page.getByRole("dialog", { name: "Habits & sections" });
   await manager.getByRole("button", { name: "New habit" }).click();
-  await manager.getByLabel("Name").fill("Journal E2E");
+  await manager.getByLabel("Name", { exact: true }).fill("Journal E2E");
   await manager.getByRole("button", { name: "Save habit" }).click();
   await expect(manager.getByText("Journal E2E")).toBeVisible();
   await manager.getByLabel("New section name").fill("E2E section");

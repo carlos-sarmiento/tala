@@ -33,6 +33,7 @@ export function EntryCell(props: EntryCellProps) {
   const [editing, setEditing] = useState(false);
   const [dialogMode, setDialogMode] = useState<"value" | "note" | null>(null);
   const [draft, setDraft] = useState("");
+  const [timeEditorMode, setTimeEditorMode] = useState<"clock" | "text">("clock");
   const [noteDraft, setNoteDraft] = useState("");
   const [selectDraft, setSelectDraft] = useState<string[]>([]);
   const [validationError, setValidationError] = useState<string>();
@@ -50,6 +51,7 @@ export function EntryCell(props: EntryCellProps) {
     setNoteDraft(entry?.note ?? "");
     setSelectDraft(entry?.selected_option_ids ?? []);
     setDraft(entry?.numeric_value ?? entry?.time_value ?? "");
+    setTimeEditorMode("clock");
     setValidationError(undefined);
   }
 
@@ -65,7 +67,7 @@ export function EntryCell(props: EntryCellProps) {
       void onSave(next).catch(() => undefined);
       return;
     }
-    if (habit.type === "select" || compactViewport()) {
+    if (habit.type === "select" || habit.type === "time" || compactViewport()) {
       openDialog("value");
       return;
     }
@@ -269,13 +271,37 @@ export function EntryCell(props: EntryCellProps) {
                   </button>
                 ))}
               </div>
+            ) : dialogMode === "value" && habit.type === "time" ? (
+              <div className="time-editor">
+                <div className="form-field">
+                  <label htmlFor={`sheet-${habit.id}-${date}`}>Time of day</label>
+                  <input
+                    id={`sheet-${habit.id}-${date}`}
+                    type={timeEditorMode === "clock" ? "time" : "text"}
+                    step={timeEditorMode === "clock" ? 60 : undefined}
+                    value={draft}
+                    placeholder={timeEditorMode === "text" ? "7:30am, 730, or 07:30" : undefined}
+                    onChange={(event) => setDraft(event.target.value)}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="time-editor-switch"
+                  onClick={() => setTimeEditorMode((mode) => mode === "clock" ? "text" : "clock")}
+                >
+                  {timeEditorMode === "clock" ? "Type a flexible time" : "Use clock picker"}
+                </button>
+                {timeEditorMode === "text" && (
+                  <p className="field-hint">Accepts 7, 730, 07:30, 7:30am, or 7 am.</p>
+                )}
+              </div>
             ) : dialogMode === "value" ? (
               <div className="form-field">
-                <label htmlFor={`sheet-${habit.id}-${date}`}>{habit.type === "numeric" ? "Value" : "Time"}</label>
+                <label htmlFor={`sheet-${habit.id}-${date}`}>Value</label>
                 <input
                   id={`sheet-${habit.id}-${date}`}
                   value={draft}
-                  inputMode={habit.type === "numeric" ? "decimal" : "text"}
+                  inputMode="decimal"
                   onChange={(event) => setDraft(event.target.value)}
                 />
               </div>
