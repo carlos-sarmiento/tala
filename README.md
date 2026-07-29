@@ -76,8 +76,12 @@ bun run client:build
 ```
 
 CI rejects contract or generated-source drift. When `openapi.json` changes on `main`, CI
-Actions automatically builds and publishes a new immutable post-release to the Python
+Actions automatically builds and publishes a calendar-versioned release to the Python
 registry. See [the Python client guide](docs/python-client.md).
+
+Every `main` push also publishes `tala-api` and `tala-web` container images tagged with `latest`,
+the full commit SHA, and the shared `vYYYY.MM.DD` calendar release tag (with `-1`, `-2`, and so on
+for later releases on the same day).
 
 Playwright's Chromium runtime can be installed with:
 

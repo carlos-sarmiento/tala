@@ -87,13 +87,22 @@ export function HabitManager({ open, onOpenChange }: { open: boolean; onOpenChan
   );
 
   useEffect(() => {
-    if (!editingId) return;
-    const next = selected ? fromHabit(selected) : blankHabit(sections[0]?.id ?? "", active.length);
+    if (!editingId || editingId === "new" || !selected) return;
+    const next = fromHabit(selected);
     setDraft(next);
     setOptionLines(optionsText(next));
     setBandLines(bandsText(next));
     setError(undefined);
-  }, [editingId, selected, sections, active.length]);
+  }, [editingId, selected]);
+
+  function startNewHabit() {
+    const next = blankHabit(sections[0]?.id ?? "", active.length);
+    setDraft(next);
+    setOptionLines(optionsText(next));
+    setBandLines(bandsText(next));
+    setError(undefined);
+    setEditingId("new");
+  }
 
   async function refresh() {
     await Promise.all([
@@ -232,7 +241,7 @@ export function HabitManager({ open, onOpenChange }: { open: boolean; onOpenChan
             </form>
           ) : (
             <div className="manager-body">
-              <div className="manager-toolbar"><button className="primary-button" type="button" onClick={() => setEditingId("new")}>New habit</button><div className="inline-create"><input aria-label="New section name" placeholder="New section" value={sectionName} onChange={(event) => setSectionName(event.target.value)} /><button type="button" className="secondary-button" onClick={() => void addSection()}>Add</button></div></div>
+              <div className="manager-toolbar"><button className="primary-button" type="button" disabled={!sections.length} onClick={startNewHabit}>New habit</button><div className="inline-create"><input aria-label="New section name" placeholder="New section" value={sectionName} onChange={(event) => setSectionName(event.target.value)} /><button type="button" className="secondary-button" onClick={() => void addSection()}>Add</button></div></div>
               {sections.map((section, sectionIndex) => <section key={section.id} className="manager-section"><header className="manager-section-header">{renamingSectionId === section.id ? <div className="inline-create"><input aria-label={`Section name for ${section.name}`} value={sectionDraft} onChange={(event) => setSectionDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void renameSection(section.id); if (event.key === "Escape") setRenamingSectionId(undefined); }} /><button type="button" className="secondary-button" onClick={() => void renameSection(section.id)}>Save</button></div> : <h3>{section.name}</h3>}<div className="row-actions"><button type="button" aria-label={`Move section ${section.name} up`} disabled={sectionIndex === 0} onClick={() => void moveSection(section.id, -1)}>↑</button><button type="button" aria-label={`Move section ${section.name} down`} disabled={sectionIndex === sections.length - 1} onClick={() => void moveSection(section.id, 1)}>↓</button><button type="button" aria-label={`Rename ${section.name}`} onClick={() => { setRenamingSectionId(section.id); setSectionDraft(section.name); }}>Rename</button></div></header>{active.filter((habit) => habit.section_id === section.id).map((habit) => <div className="manager-row" key={habit.id}><i style={{ background: habit.color }} /><span><strong>{habit.name}</strong><small>{habit.type}{habit.unit ? ` · ${habit.unit}` : ""}</small></span><div className="row-actions"><button type="button" aria-label={`Move ${habit.name} up`} onClick={() => void move(habit, -1)}>↑</button><button type="button" aria-label={`Move ${habit.name} down`} onClick={() => void move(habit, 1)}>↓</button><button type="button" onClick={() => setEditingId(habit.id)}>Edit</button><button type="button" className="danger-link" onClick={async () => { await api.archiveHabit(habit.id); await refresh(); }}>Archive</button></div></div>)}</section>)}
               {archived.length > 0 && <section className="manager-section archived"><h3>Archived</h3>{archived.map((habit) => <div className="manager-row" key={habit.id}><span><strong>{habit.name}</strong><small>{habit.type}</small></span><button type="button" className="secondary-button" onClick={async () => { await api.restoreHabit(habit.id); await refresh(); }}>Restore</button></div>)}</section>}
             </div>

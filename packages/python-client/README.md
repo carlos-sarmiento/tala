@@ -52,7 +52,9 @@ Generated models are available from `tala_api_client.models`.
 
 `openapi.json` is the canonical SDK contract. CI fails if the live FastAPI schema, the snapshot,
 and generated source differ. A push to `main` that changes the snapshot automatically publishes a
-new `tala-api-client` post-release to the Python package index.
+new calendar-versioned `tala-api-client` release to the Python package index. Tala Git
+tags use `vYYYY.MM.DD`, then `-1`, `-2`, and so on; Python metadata uses the PEP 440 equivalents
+`YYYY.MM.DD`, then `.post1`, `.post2`, and so on.
 
 Regenerate locally with:
 

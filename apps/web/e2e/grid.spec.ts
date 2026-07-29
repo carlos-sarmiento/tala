@@ -79,6 +79,7 @@ test("select entries, notes, and habit management work end to end", async ({ pag
   const manager = page.getByRole("dialog", { name: "Habits & sections" });
   await expect(manager.getByRole("heading", { name: "Routines" })).toBeVisible();
   await manager.getByRole("button", { name: "New habit" }).click();
+  await expect(manager.getByLabel("Section")).not.toHaveValue("");
   await manager.getByLabel("Name", { exact: true }).fill("Journal E2E");
   const habitCreated = page.waitForResponse(
     (response) => response.url().endsWith("/api/habits") && response.request().method() === "POST",

@@ -93,3 +93,15 @@ failures and retain access logs without recording authorization headers or reque
 
 Rotate the MCP bearer token independently whenever a client is retired or a token may have
 been disclosed.
+
+## Published images
+
+Every push to `main` publishes both images to the container registry:
+
+- `ghcr.io/carlos-sarmiento/tala-api`
+- `ghcr.io/carlos-sarmiento/tala-web`
+
+Each image receives three tags: `latest`, the full Git commit SHA, and the shared calendar release
+tag. The first release on a Chicago-local date is `vYYYY.MM.DD`; later releases that day append
+`-1`, `-2`, and so on. When the OpenAPI contract also changes, the Python client shares the same
+Git calendar release tag and maps it to a PEP 440 package version.

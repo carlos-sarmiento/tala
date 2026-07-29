@@ -63,12 +63,17 @@ The release invariant is: **every OpenAPI contract change produces a new client 
 3. `scripts/generate-python-client.sh` uses pinned `openapi-python-client==0.29.0` templates.
 4. The verification workflow regenerates everything and fails on any snapshot or source drift.
 5. A push to `main` that changes the snapshot triggers `publish-python-client.yml`.
-6. The workflow derives `<api-version>.post<commit-timestamp>`, builds wheel and sdist artifacts,
-   and publishes them to `https://upload.pypi.org/legacy/`.
+6. The workflow selects `vYYYY.MM.DD` for the first release of a Chicago-local day, then
+   `vYYYY.MM.DD-1`, `-2`, and so on for later releases that day.
+7. The Python distribution uses the PEP 440 equivalent: `YYYY.MM.DD`, then
+   `YYYY.MM.DD.post1`, `.post2`, and so on.
+8. The workflow builds wheel and sdist artifacts, publishes them to
+   `https://upload.pypi.org/legacy/`, and tags the commit.
 
-The commit timestamp makes a contract release immutable and repeatable: retrying the same commit
-uses the same package version, while the next contract-changing commit necessarily gets a newer
-version. The workflow uses the repository's `PACKAGE_PUSH_TOKEN` secret.
+If a calendar tag already points at the workflow commit, retries reuse it even on a later day.
+Python registries normalize zero-padded release segments, so registry UIs may display
+`2026.7.12.post1` even though the Tala release tag is exactly `v2026.07.12-1`. The workflow uses
+the repository's `PACKAGE_PUSH_TOKEN` secret.
 
 ## Making an API change
 
