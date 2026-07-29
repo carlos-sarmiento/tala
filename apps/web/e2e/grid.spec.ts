@@ -4,7 +4,7 @@ import { formatDateRange, presetDateRange } from "../src/dateRanges";
 
 const webAccessHeaders = { "X-Habit-Ledger-Token": "playwright-web-token-0123456789" };
 
-test("desktop timeline edits a numeric value in place", async ({ page }, testInfo) => {
+test("desktop timeline edits and skips a numeric value in place", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chromium", "desktop interaction");
   await page.goto("/timeline");
 
@@ -28,6 +28,30 @@ test("desktop timeline edits a numeric value in place", async ({ page }, testInf
   await editor.press("Enter");
 
   await expect(water).toHaveAttribute("aria-label", /Water, .* 0 glasses/);
+
+  await water.click();
+  const skipSaved = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/habits/") &&
+      response.url().includes(`/entries/${today}`) &&
+      response.request().method() === "PUT",
+  );
+  await water.getByRole("textbox").press("s");
+  expect((await skipSaved).ok()).toBe(true);
+  await expect(water).toHaveAttribute("data-state", "skip");
+  await expect(water).toHaveAttribute("aria-label", /Water, .* skipped/);
+
+  await water.click();
+  const restored = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/habits/") &&
+      response.url().includes(`/entries/${today}`) &&
+      response.request().method() === "PUT",
+  );
+  await water.getByRole("textbox").fill("0");
+  await water.getByRole("textbox").press("Enter");
+  expect((await restored).ok()).toBe(true);
+  await expect(water).toHaveAttribute("aria-label", /Water, .* 0 glasses/);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -49,6 +73,44 @@ test("Pixel-sized overview uses the mobile time editor", async ({ page }, testIn
   await dialog.getByRole("button", { name: "Save" }).click();
 
   await expect(wake).toHaveAttribute("aria-label", /Wake up, .* 7:30 AM/);
+
+  await wake.click();
+  await expect(dialog).toBeVisible();
+  const skipped = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/habits/") &&
+      response.url().includes(`/entries/${today}`) &&
+      response.request().method() === "PUT",
+  );
+  await dialog.getByRole("button", { name: "Mark skipped" }).click();
+  expect((await skipped).ok()).toBe(true);
+  await expect(wake).toHaveAttribute("data-state", "skip");
+  await expect(wake).toHaveAttribute("aria-label", /Wake up, .* skipped/);
+
+  await wake.click();
+  const clearSkip = dialog.getByRole("button", { name: "Clear skip" });
+  await expect(clearSkip).toBeVisible();
+  const cleared = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/habits/") &&
+      response.url().includes(`/entries/${today}`) &&
+      response.request().method() === "DELETE",
+  );
+  await clearSkip.click();
+  expect((await cleared).ok()).toBe(true);
+  await expect(wake).not.toHaveAttribute("data-state", "skip");
+
+  await wake.click();
+  await expect(dialog).toBeVisible();
+  const shortcutSkipped = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/habits/") &&
+      response.url().includes(`/entries/${today}`) &&
+      response.request().method() === "PUT",
+  );
+  await dialog.getByLabel("Time of day").press("s");
+  expect((await shortcutSkipped).ok()).toBe(true);
+  await expect(wake).toHaveAttribute("data-state", "skip");
   await expect(page.getByRole("navigation", { name: "Primary navigation" }).last()).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

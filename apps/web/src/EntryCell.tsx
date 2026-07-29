@@ -138,6 +138,25 @@ export function EntryCell(props: EntryCellProps) {
     }
   }
 
+  async function markSkipped(note = entry?.note) {
+    try {
+      await onSave({ boolean_state: "skip", note: note?.trim() || null });
+      setEditing(false);
+      setDialogMode(null);
+    } catch {
+      // Keep the active editor open so the user can retry.
+    }
+  }
+
+  async function clearSkip() {
+    try {
+      await onSave(noteDraft.trim() ? { note: noteDraft.trim() } : null);
+      setDialogMode(null);
+    } catch {
+      // Keep the dialog open so the user can retry.
+    }
+  }
+
   function toggleOption(optionId: string) {
     setSelectDraft((current) => {
       if (!habit.multi_select) return current.includes(optionId) ? [] : [optionId];
@@ -180,6 +199,19 @@ export function EntryCell(props: EntryCellProps) {
     if ((event.key === " " && habit.type === "boolean") || event.key === "Enter") {
       event.preventDefault();
       beginEditing();
+    }
+  }
+
+  function handleDialogKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (
+      event.key.toLowerCase() === "s" &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !(event.target instanceof HTMLTextAreaElement)
+    ) {
+      event.preventDefault();
+      void markSkipped(noteDraft);
     }
   }
 
@@ -235,6 +267,12 @@ export function EntryCell(props: EntryCellProps) {
               aria-invalid={Boolean(validationError)}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={(event) => {
+                if (event.key.toLowerCase() === "s" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  void markSkipped();
+                  return;
+                }
                 if (event.key === "Enter") void commitInline();
                 if (event.key === "Escape") setEditing(false);
                 event.stopPropagation();
@@ -255,7 +293,11 @@ export function EntryCell(props: EntryCellProps) {
       <Dialog.Root open={dialogMode !== null} onOpenChange={(open) => !open && setDialogMode(null)}>
         <Dialog.Portal>
           <Dialog.Overlay className="sheet-overlay" />
-          <Dialog.Content className="editor-sheet" aria-describedby={undefined}>
+          <Dialog.Content
+            className="editor-sheet"
+            aria-describedby={undefined}
+            onKeyDown={handleDialogKeyDown}
+          >
             <Dialog.Title>{dialogMode === "note" ? "Entry note" : `Edit ${habit.name}`}</Dialog.Title>
             {dialogMode === "value" && habit.type === "select" ? (
               <div className="select-editor" role="group" aria-label={`${habit.name} options`}>
@@ -319,6 +361,14 @@ export function EntryCell(props: EntryCellProps) {
             </div>
             {validationError && <p className="form-error" role="alert">{validationError}</p>}
             <div className="sheet-actions">
+              <button
+                type="button"
+                className="secondary-button skip-button"
+                title={state === "skip" ? "Remove the skip from this day" : "Keyboard shortcut: S"}
+                onClick={() => void (state === "skip" ? clearSkip() : markSkipped(noteDraft))}
+              >
+                {state === "skip" ? "Clear skip" : "Mark skipped"}
+              </button>
               <Dialog.Close asChild><button type="button" className="secondary-button">Cancel</button></Dialog.Close>
               <button type="button" className="primary-button" onClick={() => void commitDialog()}>Save</button>
             </div>

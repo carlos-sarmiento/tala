@@ -718,8 +718,12 @@ a,
 
 .sheet-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
+}
+
+.sheet-actions .skip-button {
+  margin-right: auto;
 }
 
 .primary-button,
