@@ -62,6 +62,23 @@ bun run test:e2e
 bun run build
 ```
 
+## Python API client
+
+The publishable `tala-api-client` package lives in `packages/python-client`. It is generated
+from the canonical FastAPI OpenAPI snapshot and provides typed synchronous and asynchronous
+operations for the complete Tala HTTP API.
+
+```bash
+bun run client:generate
+bun run client:check
+bun run client:test
+bun run client:build
+```
+
+CI rejects contract or generated-source drift. When `openapi.json` changes on `main`, CI
+Actions automatically builds and publishes a new immutable post-release to the Python
+registry. See [the Python client guide](docs/python-client.md).
+
 Playwright's Chromium runtime can be installed with:
 
 ```bash
@@ -94,4 +111,5 @@ explicit deployment flag that disables application auth in this test environment
 ```text
 apps/api  FastAPI, SQLAlchemy, Alembic, and MCP transport
 apps/web  React, TanStack Query/Router, grid UI, and browser tests
+packages/python-client  Generated typed Python SDK and canonical OpenAPI snapshot
 ```

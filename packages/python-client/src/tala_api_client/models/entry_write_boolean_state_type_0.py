@@ -1,0 +1,9 @@
+from enum import Enum
+
+
+class EntryWriteBooleanStateType0(str, Enum):
+    DONE = "done"
+    SKIP = "skip"
+
+    def __str__(self) -> str:
+        return str(self.value)

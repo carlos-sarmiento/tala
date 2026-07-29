@@ -28,6 +28,11 @@ async def test_openapi_schema_and_interactive_docs_are_public(client: httpx.Asyn
         "version": "1.0.0",
     }
     assert "/api/habits" in schema.json()["paths"]
+    assert schema.json()["paths"]["/api/context"]["get"]["operationId"] == "get_context"
+    assert schema.json()["paths"]["/api/habits"]["get"]["operationId"] == "list_habits"
+    assert schema.json()["paths"]["/api/habits"]["get"]["tags"] == ["habits"]
+    assert schema.json()["paths"]["/api/stats"]["get"]["tags"] == ["analytics"]
+    assert "/mcp" not in schema.json()["paths"]
     assert swagger.status_code == 200
     assert "/api/openapi.json" in swagger.text
     assert redoc.status_code == 200

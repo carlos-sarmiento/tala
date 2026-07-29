@@ -41,7 +41,7 @@ async def application_error_handler(_request: Request, error: ApplicationError) 
     )
 
 
-@app.get("/health")
+@app.get("/health", tags=["system"], operation_id="get_health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
 

@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { formatDateRange, presetDateRange } from "../src/dateRanges";
+
+const webAccessHeaders = { "X-Habit-Ledger-Token": "playwright-web-token-0123456789" };
 
 test("desktop timeline edits a numeric value in place", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chromium", "desktop interaction");
@@ -61,14 +64,27 @@ test("select entries, notes, and habit management work end to end", async ({ pag
   const selectDialog = page.getByRole("dialog", { name: "Edit Mood" });
   await selectDialog.getByRole("button", { name: "Good" }).click();
   await selectDialog.getByLabel("Note").fill("E2E note");
+  const moodSaved = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/habits/") &&
+      response.url().includes("/entries/") &&
+      response.request().method() === "PUT",
+  );
   await selectDialog.getByRole("button", { name: "Save" }).click();
+  expect((await moodSaved).ok()).toBe(true);
   await expect(mood).toHaveAttribute("aria-label", /Good, has note/);
+  await expect(mood).not.toHaveClass(/is-pending/);
 
   await page.getByRole("button", { name: "Habits" }).click();
   const manager = page.getByRole("dialog", { name: "Habits & sections" });
+  await expect(manager.getByRole("heading", { name: "Routines" })).toBeVisible();
   await manager.getByRole("button", { name: "New habit" }).click();
   await manager.getByLabel("Name", { exact: true }).fill("Journal E2E");
+  const habitCreated = page.waitForResponse(
+    (response) => response.url().endsWith("/api/habits") && response.request().method() === "POST",
+  );
   await manager.getByRole("button", { name: "Save habit" }).click();
+  expect((await habitCreated).status()).toBe(201);
   await expect(manager.getByText("Journal E2E")).toBeVisible();
   await manager.getByLabel("New section name").fill("E2E section");
   await manager.getByRole("button", { name: "Add", exact: true }).click();
@@ -96,12 +112,27 @@ test("keyboard navigation, Boolean cycling, and network recovery preserve data",
 
   const meditate = page.locator(`[data-grid-cell][data-habit="Meditate"][data-date="${today}"]`);
   await meditate.focus();
-  await meditate.press("Space");
-  await expect(meditate).toHaveAttribute("data-state", "skip");
-  await meditate.press("Space");
-  await expect(meditate).toHaveAttribute("data-state", "empty");
-  await meditate.press("Space");
-  await expect(meditate).toHaveAttribute("data-state", "done");
+  const transitions: Record<string, string> = {
+    done: "skip",
+    skip: "empty",
+    empty: "done",
+    missed: "done",
+  };
+  for (let transition = 0; transition < 3; transition += 1) {
+    await expect(meditate).not.toHaveClass(/is-pending/);
+    const current = await meditate.getAttribute("data-state");
+    expect(current).not.toBeNull();
+    const entrySaved = page.waitForResponse(
+      (response) =>
+        response.url().includes("/api/habits/") &&
+        response.url().includes(`/entries/${today}`) &&
+        ["PUT", "DELETE"].includes(response.request().method()),
+    );
+    await meditate.press("Space");
+    expect((await entrySaved).ok()).toBe(true);
+    await expect(meditate).toHaveAttribute("data-state", transitions[current!]);
+    await expect(meditate).not.toHaveClass(/is-pending/);
+  }
 
   await page.route("**/api/habits/*/entries/*", async (route) => {
     if (route.request().method() === "PUT") {
@@ -129,8 +160,14 @@ test("dashboard, settings, exports, and accessibility are release-ready", async 
   await expect(page.getByText("Steps trend")).toBeVisible();
   await expect(page.getByText("Sleep window")).toBeVisible();
 
+  const contextResponse = await page.request.get("http://127.0.0.1:8000/api/context", {
+    headers: webAccessHeaders,
+  });
+  const today = (await contextResponse.json()).today as string;
   await page.getByRole("button", { name: "14D", exact: true }).click();
-  await expect(page.locator(".date-range-picker .range-label")).toHaveText("Jul 14 – Jul 27, 2026");
+  await expect(page.locator(".date-range-picker .range-label")).toHaveText(
+    formatDateRange(presetDateRange(today, "14d")),
+  );
   await page.getByRole("button", { name: "Custom", exact: true }).click();
   const rangePicker = page.locator(".date-range-picker");
   await rangePicker.getByLabel("From").fill("2026-07-20");

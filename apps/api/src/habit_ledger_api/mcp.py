@@ -32,7 +32,13 @@ from .services import (
 )
 
 logger = logging.getLogger("habit_ledger.mcp.audit")
-router = APIRouter(prefix="/mcp", dependencies=[Depends(require_mcp_access)])
+# MCP remains an authenticated protocol transport, but it is deliberately not part of
+# Tala's public REST/OpenAPI surface or generated API clients.
+router = APIRouter(
+    prefix="/mcp",
+    dependencies=[Depends(require_mcp_access)],
+    include_in_schema=False,
+)
 PROTOCOL_VERSION = "2025-06-18"
 
 

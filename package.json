@@ -9,12 +9,16 @@
     "dev:web": "bun --cwd apps/web dev",
     "db:upgrade": "cd apps/api && uv run alembic upgrade head",
     "db:seed": "cd apps/api && uv run habit-ledger-seed",
-    "test": "bun run test:api && bun run test:web",
+    "test": "bun run test:api && bun run test:web && bun run client:test",
     "test:api": "cd apps/api && uv run pytest",
     "test:web": "bun --cwd apps/web test",
     "test:e2e": "bun --cwd apps/web test:e2e",
-    "lint": "uv --directory apps/api run ruff check . && bun --cwd apps/web lint",
+    "client:generate": "./scripts/generate-python-client.sh",
+    "client:check": "./scripts/check-python-client.sh",
+    "client:test": "uv --directory packages/python-client run pytest && uv --directory packages/python-client run ruff check .",
+    "client:build": "uv build --directory packages/python-client",
+    "lint": "uv --directory apps/api run ruff check . ../../scripts && bun --cwd apps/web lint && uv --directory packages/python-client run ruff check .",
     "typecheck": "uv --directory apps/api run mypy src && bun --cwd apps/web typecheck",
-    "build": "bun --cwd apps/web build"
+    "build": "bun --cwd apps/web build && bun run client:build"
   }
 }
