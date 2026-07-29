@@ -15,7 +15,9 @@ Read `../docs/implementation-brief.md` before changing code. It is the product a
 - Server: FastAPI + Pydantic v2.
 - Persistence: SQLAlchemy 2 + Alembic.
 - V1 database: SQLite.
-- Keep models and queries PostgreSQL-compatible.
+- SQLite is the only tested and supported V1 database. Prefer portable SQLAlchemy patterns when
+  they are equally simple, but do not add PostgreSQL CI or compatibility work before a migration
+  is actually scheduled.
 - The server database is the source of truth; do not add offline/local-first persistence.
 - REST and MCP must call the same application services.
 - The committed OpenAPI snapshot and generated Python client must remain deterministic and in sync.
