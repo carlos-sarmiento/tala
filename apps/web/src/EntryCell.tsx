@@ -20,6 +20,7 @@ interface EntryCellProps {
   column: number;
   pending: boolean;
   error?: string;
+  variant?: "grid" | "today";
   onSave: (payload: EntryPayload | null) => Promise<void>;
 }
 function compactViewport(): boolean {
@@ -27,7 +28,7 @@ function compactViewport(): boolean {
 }
 
 export function EntryCell(props: EntryCellProps) {
-  const { habit, entry, date, today, profile, row, column, pending, error, onSave } = props;
+  const { habit, entry, date, today, profile, row, column, pending, error, variant = "grid", onSave } = props;
   const state = cellState(habit, entry, date, today);
   const goal = goalSatisfied(habit, entry);
   const [editing, setEditing] = useState(false);
@@ -196,7 +197,7 @@ export function EntryCell(props: EntryCellProps) {
       void onSave({ boolean_state: "skip", note: entry?.note }).catch(() => undefined);
       return;
     }
-    if ((event.key === " " && habit.type === "boolean") || event.key === "Enter") {
+    if ((event.key === " " && (habit.type === "boolean" || variant === "today")) || event.key === "Enter") {
       event.preventDefault();
       beginEditing();
     }
@@ -221,6 +222,17 @@ export function EntryCell(props: EntryCellProps) {
 
   const stateDescription =
     state === "value" ? value : state === "done" ? "done" : state === "skip" ? "skipped" : state;
+  const displayValue = variant === "today"
+    ? state === "empty"
+      ? habit.type === "boolean" ? "Mark done" : "Log value"
+      : state === "done"
+        ? "Done"
+        : state === "skip"
+          ? "Skipped"
+          : state === "excluded"
+            ? "Not scheduled"
+            : value
+    : state === "excluded" ? "⊘" : state === "missed" ? "·" : state === "future" ? "" : value;
   const ariaLabel = `${habit.name}, ${date}, ${stateDescription}${entry?.note ? ", has note" : ""}${pending ? ", saving" : ""}${error ? `, save failed: ${error}` : ""}`;
   const color = conditionalColor(habit, entry);
   const style = {
@@ -231,7 +243,7 @@ export function EntryCell(props: EntryCellProps) {
   return (
     <>
       <div
-        role="gridcell"
+        role={variant === "today" ? "button" : "gridcell"}
         tabIndex={editable ? 0 : -1}
         data-grid-cell
         data-date={date}
@@ -240,7 +252,7 @@ export function EntryCell(props: EntryCellProps) {
         data-column={column}
         data-state={state}
         data-goal={goal === null ? undefined : goal ? "met" : "missed"}
-        className={`entry-cell state-${state}${date === today ? " is-today" : ""}${pending ? " is-pending" : ""}${error ? " has-error" : ""}${entry?.note ? " has-note" : ""}${color ? " has-band" : ""}`}
+        className={`entry-cell ${variant === "today" ? "today-entry-cell " : ""}state-${state}${date === today ? " is-today" : ""}${pending ? " is-pending" : ""}${error ? " has-error" : ""}${entry?.note ? " has-note" : ""}${color ? " has-band" : ""}`}
         style={style}
         aria-label={ariaLabel}
         aria-disabled={!editable}
@@ -281,9 +293,7 @@ export function EntryCell(props: EntryCellProps) {
             />
           </div>
         ) : (
-          <span className="cell-value">
-            {state === "excluded" ? "⊘" : state === "missed" ? "·" : state === "future" ? "" : value}
-          </span>
+          <span className="cell-value">{displayValue}</span>
         )}
         {goal !== null && <span className="goal-marker" aria-hidden="true">{goal ? "↑" : "↓"}</span>}
         {entry?.note && <span className="note-marker" aria-hidden="true">◥</span>}

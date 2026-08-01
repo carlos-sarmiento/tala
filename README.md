@@ -10,6 +10,7 @@ The authoritative V1 specification is [the implementation brief](../docs/impleme
 All planned V1 phases are implemented:
 
 - React/Vite Timeline and Overview grids.
+- Mobile-first Today view with scheduled-only habit cards and daily progress.
 - Shared date-range controls with 7D, 14D, 1M, 3M, 6M, 1Y, and custom presets.
 - Boolean, numeric, time, and single/multi-Select entry editing.
 - Skip, excluded, pending, error, note, goal, today, and weekend states.

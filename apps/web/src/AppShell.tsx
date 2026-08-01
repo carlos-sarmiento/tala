@@ -7,9 +7,10 @@ const HabitManager = lazy(() => import("./HabitManager").then((module) => ({ def
 const SettingsPanel = lazy(() => import("./SettingsPanel").then((module) => ({ default: module.SettingsPanel })));
 
 const destinations = [
-  { to: "/overview", label: "Overview" },
-  { to: "/timeline", label: "Timeline" },
-  { to: "/dashboard", label: "Dashboard" },
+  { to: "/today", label: "Today", mark: "✓" },
+  { to: "/overview", label: "Overview", mark: "O" },
+  { to: "/timeline", label: "Timeline", mark: "T" },
+  { to: "/dashboard", label: "Dashboard", mark: "D" },
 ] as const;
 
 function Navigation({ mobile = false }: { mobile?: boolean }) {
@@ -23,7 +24,7 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
           className="nav-link"
         >
           <span aria-hidden="true" className="nav-mark">
-            {destination.label.slice(0, 1)}
+            {destination.mark}
           </span>
           <span>{destination.label}</span>
         </Link>

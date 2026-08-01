@@ -174,6 +174,262 @@ a,
   flex-direction: column;
 }
 
+.today-page {
+  display: flex;
+  width: min(100%, 760px);
+  min-height: calc(100vh - 100px);
+  margin: 0 auto;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.today-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.today-heading h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.today-heading p:not(.eyebrow) {
+  margin: 5px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.today-page .eyebrow {
+  color: var(--text-secondary);
+}
+
+.today-date-mark {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.today-summary {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.today-summary-copy {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.today-summary-copy > div:first-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.today-summary-copy strong {
+  font-size: 25px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.today-summary-copy span {
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.today-summary-facts {
+  display: flex;
+  gap: 12px;
+}
+
+.today-summary-facts span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+}
+
+.today-summary-facts b {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.today-progress {
+  height: 6px;
+  margin-top: 13px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-muted);
+}
+
+.today-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text);
+  transition: width 180ms ease;
+}
+
+.today-list,
+.today-section,
+.today-section-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.today-list {
+  gap: 18px;
+}
+
+.today-section {
+  gap: 7px;
+}
+
+.today-section > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 3px;
+}
+
+.today-section h2 {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.today-section > header > span {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.today-section-list {
+  gap: 8px;
+}
+
+.today-habit-card {
+  display: grid;
+  min-height: 72px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 4%);
+}
+
+.today-habit-copy {
+  min-width: 0;
+}
+
+.today-habit-copy > div {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+}
+
+.today-habit-copy i {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+}
+
+.today-habit-copy strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.today-habit-copy p {
+  margin: 5px 0 0 17px;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.today-priority {
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.entry-cell.today-entry-cell {
+  width: 128px;
+  height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background-color: var(--main-bg);
+}
+
+.entry-cell.today-entry-cell:hover:not(.state-excluded):not(.state-future),
+.entry-cell.today-entry-cell:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
+
+.today-entry-cell .cell-value {
+  max-width: calc(100% - 18px);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.today-entry-cell.state-value .cell-value {
+  font-family: var(--font-mono);
+}
+
+.today-empty {
+  display: grid;
+  min-height: 180px;
+  place-content: center;
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.today-empty strong {
+  color: var(--text-secondary);
+}
+
+.today-empty p {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+
 .page-heading {
   display: flex;
   align-items: flex-end;
@@ -799,10 +1055,10 @@ a,
     bottom: 0;
     left: 0;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     padding: 7px 8px max(7px, env(safe-area-inset-bottom));
     border-top: 1px solid var(--border);
-    background: rgb(255 255 255 / 96%);
+    background: color-mix(in srgb, var(--surface) 96%, transparent);
     backdrop-filter: blur(14px);
   }
 
@@ -813,7 +1069,7 @@ a,
     padding: 5px 8px;
     border: 0;
     background: transparent;
-    color: var(--text-muted);
+    color: var(--text-secondary);
     font-size: 10px;
   }
 
@@ -838,6 +1094,39 @@ a,
 
   .ledger-page {
     min-height: calc(100vh - 131px);
+  }
+
+  .today-page {
+    width: 100%;
+    min-height: calc(100vh - 131px);
+    gap: 14px;
+  }
+
+  .today-heading h1 {
+    font-size: 24px;
+  }
+
+  .today-heading p:not(.eyebrow) {
+    font-size: 11px;
+  }
+
+  .today-date-mark {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+
+  .today-summary {
+    padding: 14px;
+  }
+
+  .today-habit-card {
+    min-height: 76px;
+  }
+
+  .entry-cell.today-entry-cell {
+    width: 118px;
+    min-height: 48px;
   }
 
   .page-heading {
@@ -920,6 +1209,21 @@ a,
   .grid-legend {
     gap: 8px;
     font-size: 9px;
+  }
+}
+
+@media (max-width: 380px) {
+  .today-summary-facts {
+    gap: 7px;
+  }
+
+  .today-habit-card {
+    gap: 8px;
+    padding-left: 11px;
+  }
+
+  .entry-cell.today-entry-cell {
+    width: 104px;
   }
 }
 

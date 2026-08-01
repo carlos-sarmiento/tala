@@ -6,8 +6,9 @@ const webAccessHeaders = { "X-Habit-Ledger-Token": "playwright-web-token-0123456
 
 test("desktop timeline edits and skips a numeric value in place", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chromium", "desktop interaction");
-  await page.goto("/timeline");
+  await page.goto("/");
 
+  await expect(page).toHaveURL(/\/timeline$/);
   await expect(page.getByRole("link", { name: "Tala home" })).toBeVisible();
   await expect(page.getByRole("grid", { name: "Timeline habit grid" })).toBeVisible();
   await page.getByRole("button", { name: "7D", exact: true }).click();
@@ -52,6 +53,37 @@ test("desktop timeline edits and skips a numeric value in place", async ({ page 
   await water.getByRole("textbox").press("Enter");
   expect((await restored).ok()).toBe(true);
   await expect(water).toHaveAttribute("aria-label", /Water, .* 0 glasses/);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("mobile home defaults to Today and logs from habit cards", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "pixel-9-xl", "phone interaction");
+  await page.goto("/");
+
+  await expect(page).toHaveURL(/\/today$/);
+  await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+  const todayList = page.locator(".today-list");
+  await expect(todayList).toBeVisible();
+  await expect(todayList.locator("[data-today-habit]").first()).toBeVisible();
+  await expect(todayList.locator(".state-excluded")).toHaveCount(0);
+  const progress = page.getByRole("progressbar", { name: "Today's habits accounted for" });
+  const progressBefore = Number(await progress.getAttribute("aria-valuenow"));
+
+  const mobileNavigation = page.getByRole("navigation", { name: "Primary navigation" }).last();
+  await expect(mobileNavigation.getByRole("link")).toHaveCount(4);
+  await expect(mobileNavigation.getByRole("link", { name: "Today" })).toHaveClass(/active/);
+
+  const wakeCard = page.locator('[data-today-habit="Wake up"]');
+  const wakeControl = wakeCard.getByRole("button", { name: /Wake up/ });
+  await wakeControl.click();
+  const dialog = page.getByRole("dialog", { name: "Edit Wake up" });
+  await expect(dialog.getByRole("button", { name: "Mark skipped" })).toBeVisible();
+  await dialog.getByLabel("Time of day").fill("06:45");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(wakeControl).toHaveAttribute("aria-label", /Wake up, .* 6:45 AM/);
+  await expect.poll(async () => Number(await progress.getAttribute("aria-valuenow"))).toBeGreaterThan(progressBefore);
+  const accessibility = await new AxeBuilder({ page }).analyze();
+  expect(accessibility.violations).toEqual([]);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

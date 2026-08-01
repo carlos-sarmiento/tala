@@ -1,34 +1,15 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useRef } from "react";
 import { api } from "./api";
 import { addDays, dateRange, formatDateHeader, isWeekend } from "./dates";
 import { DateRangePicker } from "./DateRangePicker";
 import { useDateRange } from "./dateRanges";
 import { EntryCell } from "./EntryCell";
-import type { EntriesResponse, Entry, EntryPayload, Habit, HabitStats, Orientation } from "./types";
-
-interface CellFlags { pending?: boolean; error?: string }
-
-function optimisticEntry(habit: Habit, date: string, payload: EntryPayload): Entry {
-  const now = new Date().toISOString();
-  return {
-    id: `pending-${habit.id}-${date}`,
-    habit_id: habit.id,
-    local_date: date,
-    boolean_state: payload.boolean_state ?? null,
-    numeric_value: payload.numeric_value ?? null,
-    time_value: payload.time_value ?? null,
-    note: payload.note ?? null,
-    selected_option_ids: payload.selected_option_ids ?? [],
-    created_at: now,
-    updated_at: now,
-  };
-}
+import type { Entry, EntryPayload, Habit, HabitStats, Orientation } from "./types";
+import { useEntriesRange, type CellFlags } from "./useEntriesRange";
 
 export function GridPage({ orientation }: { orientation: Orientation }) {
-  const queryClient = useQueryClient();
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [cellFlags, setCellFlags] = useState<Record<string, CellFlags>>({});
   const contextQuery = useQuery({ queryKey: ["context"], queryFn: api.context });
   const sectionsQuery = useQuery({ queryKey: ["sections"], queryFn: api.sections });
   const habitsQuery = useQuery({ queryKey: ["habits"], queryFn: () => api.habits() });
@@ -37,12 +18,7 @@ export function GridPage({ orientation }: { orientation: Orientation }) {
   const from = dateRangeState.range?.from;
   const to = dateRangeState.range?.to;
   const statsFrom = today ? addDays(today, -364) : undefined;
-  const entriesKey = ["entries", from, to] as const;
-  const entriesQuery = useQuery({
-    queryKey: entriesKey,
-    queryFn: () => api.entries(from!, to!),
-    enabled: Boolean(from && to),
-  });
+  const { entriesQuery, entriesByCell, cellFlags, saveEntry } = useEntriesRange(from, to);
   const statsQuery = useQuery({
     queryKey: ["stats", statsFrom, today],
     queryFn: () => api.stats(statsFrom!, today!),
@@ -52,43 +28,6 @@ export function GridPage({ orientation }: { orientation: Orientation }) {
   const dates = useMemo(() => (from && to ? dateRange(from, to) : []), [from, to]);
   const habits = habitsQuery.data ?? [];
   const sections = sectionsQuery.data ?? [];
-  const entriesByCell = useMemo(
-    () => new Map((entriesQuery.data?.entries ?? []).map((entry) => [`${entry.habit_id}:${entry.local_date}`, entry])),
-    [entriesQuery.data],
-  );
-
-  async function saveEntry(habit: Habit, date: string, payload: EntryPayload | null) {
-    const key = `${habit.id}:${date}`;
-    const previous = queryClient.getQueryData<EntriesResponse>(entriesKey);
-    setCellFlags((flags) => ({ ...flags, [key]: { pending: true } }));
-    queryClient.setQueryData<EntriesResponse>(entriesKey, (current) => {
-      if (!current) return current;
-      const remaining = current.entries.filter(
-        (entry) => !(entry.habit_id === habit.id && entry.local_date === date),
-      );
-      return { ...current, entries: payload ? [...remaining, optimisticEntry(habit, date, payload)] : remaining };
-    });
-    try {
-      const saved = payload
-        ? await api.setEntry(habit.id, date, payload)
-        : (await api.clearEntry(habit.id, date), null);
-      queryClient.setQueryData<EntriesResponse>(entriesKey, (current) => {
-        if (!current) return current;
-        const remaining = current.entries.filter(
-          (entry) => !(entry.habit_id === habit.id && entry.local_date === date),
-        );
-        return { ...current, entries: saved ? [...remaining, saved] : remaining };
-      });
-      setCellFlags((flags) => ({ ...flags, [key]: {} }));
-      void queryClient.invalidateQueries({ queryKey: ["stats"] });
-    } catch (caught) {
-      if (previous) queryClient.setQueryData(entriesKey, previous);
-      const message = caught instanceof Error ? caught.message : "Unable to save entry";
-      setCellFlags((flags) => ({ ...flags, [key]: { error: message } }));
-      throw caught;
-    }
-  }
-
   if (
     contextQuery.isPending || sectionsQuery.isPending || habitsQuery.isPending ||
     entriesQuery.isPending || statsQuery.isPending
