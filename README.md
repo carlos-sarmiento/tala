@@ -23,6 +23,8 @@ All planned V1 phases are implemented:
 - Eleven authenticated MCP tools with an additive-only write boundary and audit logging.
 - Deterministic 28-day fixtures and a 200-habit × 2,000-day scale test.
 - Separate browser and MCP access boundaries.
+- HACS-compatible Home Assistant integration with habit devices, current-day sensors, windowed
+  statistics, and device-targeted entry actions.
 - Desktop and Pixel-sized browser coverage.
 
 Dashboard, management, and settings code are lazy-loaded so the charting dependency does
@@ -92,7 +94,8 @@ bunx playwright install chromium
 
 ## Security boundary
 
-The browser API requires `X-Habit-Ledger-Token`. MCP uses a separate bearer token.
+The browser API requires `X-Habit-Ledger-Token`. MCP and Home Assistant each use separate bearer
+tokens and restricted API surfaces.
 The Vite token is appropriate only for local development; production must place Tala
 behind a trusted access proxy and must not expose an embedded browser secret as the sole
 security control.
@@ -117,4 +120,5 @@ explicit deployment flag that disables application auth in this test environment
 apps/api  FastAPI, SQLAlchemy, Alembic, and MCP transport
 apps/web  React, TanStack Query/Router, grid UI, and browser tests
 packages/python-client  Generated typed Python SDK and canonical OpenAPI snapshot
+custom_components/tala HACS-compatible Home Assistant custom integration
 ```

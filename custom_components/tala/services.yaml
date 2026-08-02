@@ -1,0 +1,53 @@
+mark_done:
+  fields:
+    habit: &habit_selector
+      required: true
+      selector:
+        device:
+          integration: tala
+    date: &date_selector
+      required: false
+      selector:
+        date:
+    note: &note_selector
+      required: false
+      selector:
+        text:
+          multiline: true
+set_numeric:
+  fields:
+    habit: *habit_selector
+    value:
+      required: true
+      selector:
+        number:
+          mode: box
+    date: *date_selector
+    note: *note_selector
+set_time:
+  fields:
+    habit: *habit_selector
+    value:
+      required: true
+      selector:
+        time:
+    date: *date_selector
+    note: *note_selector
+set_selection:
+  fields:
+    habit: *habit_selector
+    selections:
+      required: true
+      selector:
+        text:
+    date: *date_selector
+    note: *note_selector
+skip:
+  fields:
+    habit: *habit_selector
+    date: *date_selector
+    note: *note_selector
+clear:
+  fields:
+    habit: *habit_selector
+    date: *date_selector

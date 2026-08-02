@@ -37,8 +37,10 @@ Use a trusted access proxy in front of both the static web client and API. The p
    token itself.
 3. Forward `/mcp` without substituting the browser token. MCP clients authenticate with
    the separate `Authorization: Bearer ...` token.
-4. Terminate TLS and redirect plaintext HTTP to HTTPS.
-5. Restrict the API service and SQLite file to the private application network/host.
+4. Forward `/api/home-assistant/*` without interactive proxy authentication. The API validates
+   its dedicated Home Assistant bearer token before returning data or accepting entry writes.
+5. Terminate TLS and redirect plaintext HTTP to HTTPS.
+6. Restrict the API service and SQLite file to the private application network/host.
 
 The Vite token is a development convenience, not a production identity boundary. For a
 production build, leave `VITE_API_TOKEN` empty and let the trusted proxy inject the browser
@@ -52,6 +54,7 @@ Every API setting is required and startup fails when one is absent:
 HABIT_LEDGER_DATABASE_URL=sqlite:////var/lib/tala/tala.db
 HABIT_LEDGER_WEB_ACCESS_TOKEN=<long random internal token>
 HABIT_LEDGER_MCP_BEARER_TOKEN=<different long random revocable token>
+HABIT_LEDGER_HOME_ASSISTANT_BEARER_TOKEN=<third long random revocable token>
 HABIT_LEDGER_CORS_ORIGINS=["https://tala.example.com"]
 HABIT_LEDGER_PROFILE_TIMEZONE=America/Chicago
 ```
@@ -77,6 +80,7 @@ The exact syntax depends on the access proxy, but the routing contract is:
 authenticated browser → static web client
 authenticated browser → /api/* → strip inbound browser token → inject internal token → API
 MCP client            → /mcp   → preserve Authorization bearer token              → API
+Home Assistant         → /api/home-assistant/* → preserve Authorization bearer     → API
 public health probe   → /health (optional; contains no personal data)
 ```
 
@@ -88,11 +92,15 @@ failures and retain access logs without recording authorization headers or reque
 - `GET /health` returns `{"status":"ok"}`.
 - An unauthenticated `GET /api/context` returns `401`.
 - An unauthenticated `GET /mcp` returns `401`.
+- An unauthenticated `GET /api/home-assistant/snapshot` returns `401`.
 - The browser can load Overview, Timeline, and Dashboard through the access proxy.
 - A configured MCP client can initialize and list exactly the V1 tools.
 
 Rotate the MCP bearer token independently whenever a client is retired or a token may have
 been disclosed.
+
+Rotate the Home Assistant bearer token independently when the integration is removed or its
+credentials may have been disclosed.
 
 ## Published images
 

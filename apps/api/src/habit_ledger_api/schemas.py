@@ -261,6 +261,29 @@ class EntryWrite(BaseModel):
         return self
 
 
+class HomeAssistantEntryWrite(BaseModel):
+    boolean_state: Literal["done", "skip"] | None = None
+    numeric_value: Decimal | None = None
+    time_value: str | None = None
+    selected_option_ids: list[uuid.UUID] | None = None
+    note: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def exactly_one_value(self) -> HomeAssistantEntryWrite:
+        count = sum(
+            value is not None
+            for value in (
+                self.boolean_state,
+                self.numeric_value,
+                self.time_value,
+                self.selected_option_ids,
+            )
+        )
+        if count != 1:
+            raise ValueError("exactly one typed entry value must be supplied")
+        return self
+
+
 class EntryRead(BaseModel):
     id: uuid.UUID
     habit_id: uuid.UUID
@@ -323,6 +346,14 @@ class StatsRead(BaseModel):
     best_tracking_streak: int
     best_tracking_streak_habit: str | None
     habits: list[HabitStatsRead]
+
+
+class HomeAssistantSnapshotRead(BaseModel):
+    context: ContextRead
+    habits: list[HabitRead]
+    entries: list[EntryRead]
+    stats_days: int
+    stats: StatsRead
 
 
 class ChartCreate(BaseModel):

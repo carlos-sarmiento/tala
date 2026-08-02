@@ -18,6 +18,7 @@ from .schemas import (
     HabitCreate,
     HabitPatch,
     HabitReorder,
+    HomeAssistantEntryWrite,
     ProfilePatch,
     SectionCreate,
     SectionPatch,
@@ -285,6 +286,35 @@ def set_entry(
             select(Entry).where(Entry.id == entry.id).options(selectinload(Entry.selected_options))
         )
         or entry
+    )
+
+
+def set_home_assistant_entry(
+    session: Session,
+    habit_id: uuid.UUID,
+    local_date: date,
+    payload: HomeAssistantEntryWrite,
+) -> Entry:
+    existing = session.scalar(
+        select(Entry)
+        .where(Entry.habit_id == habit_id, Entry.local_date == local_date)
+        .options(selectinload(Entry.selected_options))
+    )
+    if "note" in payload.model_fields_set:
+        note = payload.note
+    else:
+        note = existing.note if existing else None
+    return set_entry(
+        session,
+        habit_id,
+        local_date,
+        EntryWrite(
+            boolean_state=payload.boolean_state,
+            numeric_value=payload.numeric_value,
+            time_value=payload.time_value,
+            selected_option_ids=payload.selected_option_ids,
+            note=note,
+        ),
     )
 
 

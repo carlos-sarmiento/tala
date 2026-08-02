@@ -1,0 +1,90 @@
+{
+  "title": "Tala",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Tala",
+        "description": "Enter the base URL of your Tala instance and its dedicated Home Assistant bearer token.",
+        "data": {
+          "url": "Tala URL",
+          "token": "Home Assistant bearer token",
+          "stats_days": "Statistics window (days)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect Tala",
+        "description": "Enter the current Home Assistant bearer token for Tala.",
+        "data": {
+          "token": "Home Assistant bearer token"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to connect to Tala",
+      "invalid_auth": "Tala rejected the bearer token",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "This Tala profile is already configured",
+      "reauth_successful": "Tala authentication was updated"
+    }
+  },
+  "services": {
+    "mark_done": {
+      "name": "Mark done",
+      "description": "Mark today's Boolean habit entry as done.",
+      "fields": {
+        "habit": {"name": "Habit", "description": "The Tala habit device to update."},
+        "date": {"name": "Date", "description": "Optional Tala-local date; defaults to today."},
+        "note": {"name": "Note", "description": "Optional note to store with the entry."}
+      }
+    },
+    "set_numeric": {
+      "name": "Set numeric value",
+      "description": "Set a Numeric habit entry.",
+      "fields": {
+        "habit": {"name": "Habit", "description": "The Tala habit device to update."},
+        "value": {"name": "Value", "description": "The numeric value to record."},
+        "date": {"name": "Date", "description": "Optional Tala-local date; defaults to today."},
+        "note": {"name": "Note", "description": "Optional note to store with the entry."}
+      }
+    },
+    "set_time": {
+      "name": "Set time value",
+      "description": "Set a Time habit entry.",
+      "fields": {
+        "habit": {"name": "Habit", "description": "The Tala habit device to update."},
+        "value": {"name": "Time", "description": "The time value to record."},
+        "date": {"name": "Date", "description": "Optional Tala-local date; defaults to today."},
+        "note": {"name": "Note", "description": "Optional note to store with the entry."}
+      }
+    },
+    "set_selection": {
+      "name": "Set selection",
+      "description": "Set a Select habit entry using one or more comma-separated option labels.",
+      "fields": {
+        "habit": {"name": "Habit", "description": "The Tala habit device to update."},
+        "selections": {"name": "Selections", "description": "Comma-separated Tala option labels."},
+        "date": {"name": "Date", "description": "Optional Tala-local date; defaults to today."},
+        "note": {"name": "Note", "description": "Optional note to store with the entry."}
+      }
+    },
+    "skip": {
+      "name": "Skip habit",
+      "description": "Mark a Tala habit entry as explicitly skipped.",
+      "fields": {
+        "habit": {"name": "Habit", "description": "The Tala habit device to update."},
+        "date": {"name": "Date", "description": "Optional Tala-local date; defaults to today."},
+        "note": {"name": "Note", "description": "Optional note to store with the entry."}
+      }
+    },
+    "clear": {
+      "name": "Clear habit entry",
+      "description": "Delete a Tala habit entry for a date.",
+      "fields": {
+        "habit": {"name": "Habit", "description": "The Tala habit device to update."},
+        "date": {"name": "Date", "description": "Optional Tala-local date; defaults to today."}
+      }
+    }
+  }
+}

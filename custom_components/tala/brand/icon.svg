@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Tala">
+  <defs>
+    <linearGradient id="bg" x1="24" y1="16" x2="232" y2="240" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#292138"/>
+      <stop offset="1" stop-color="#15121d"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="58" fill="url(#bg)"/>
+  <path d="M67 72h122v28h-45v92h-32v-92H67z" fill="#f5f3f7"/>
+  <circle cx="178" cy="178" r="30" fill="#7c3aed"/>
+  <path d="M181 153a25 25 0 1 0 18 42 29 29 0 0 1-18-42z" fill="#f5f3f7"/>
+</svg>

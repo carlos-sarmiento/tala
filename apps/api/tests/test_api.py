@@ -45,6 +45,25 @@ async def test_browser_api_requires_access_token(client: httpx.AsyncClient) -> N
     assert response.json()["code"] == "unauthorized"
 
 
+async def test_home_assistant_api_has_a_separate_bearer_boundary(
+    client: httpx.AsyncClient,
+    web_headers: dict[str, str],
+    home_assistant_headers: dict[str, str],
+) -> None:
+    denied = await client.get("/api/home-assistant/snapshot")
+    wrong_boundary = await client.get("/api/home-assistant/snapshot", headers=web_headers)
+    allowed = await client.get(
+        "/api/home-assistant/snapshot?stats_days=30", headers=home_assistant_headers
+    )
+
+    assert denied.status_code == 401
+    assert wrong_boundary.status_code == 401
+    assert allowed.status_code == 200
+    assert allowed.json()["stats_days"] == 30
+    assert len(allowed.json()["habits"]) == 9
+    assert allowed.json()["context"]["profile"]["timezone"] == "America/Chicago"
+
+
 async def test_auth_can_be_disabled_only_by_explicit_deployment_setting(
     client: httpx.AsyncClient,
 ) -> None:
@@ -124,6 +143,37 @@ async def test_repeated_entry_updates_are_last_write_wins(
     assert first.status_code == 200
     assert second.status_code == 200
     assert second.json()["numeric_value"] == "9.0000"
+
+
+async def test_home_assistant_value_update_preserves_note_unless_explicitly_cleared(
+    client: httpx.AsyncClient,
+    web_headers: dict[str, str],
+    home_assistant_headers: dict[str, str],
+) -> None:
+    habits = (await client.get("/api/habits", headers=web_headers)).json()
+    water_id = next(habit["id"] for habit in habits if habit["name"] == "Water")
+    initial = await client.put(
+        f"/api/habits/{water_id}/entries/2026-07-24",
+        headers=web_headers,
+        json={"numeric_value": "7", "note": "keep me"},
+    )
+    updated = await client.patch(
+        f"/api/home-assistant/habits/{water_id}/entries/2026-07-24",
+        headers=home_assistant_headers,
+        json={"numeric_value": "9"},
+    )
+    cleared = await client.patch(
+        f"/api/home-assistant/habits/{water_id}/entries/2026-07-24",
+        headers=home_assistant_headers,
+        json={"numeric_value": "10", "note": None},
+    )
+
+    assert initial.status_code == 200
+    assert updated.status_code == 200
+    assert updated.json()["numeric_value"] == "9.0000"
+    assert updated.json()["note"] == "keep me"
+    assert cleared.status_code == 200
+    assert cleared.json()["note"] is None
 
 
 async def test_excluded_weekday_rejects_write(

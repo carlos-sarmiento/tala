@@ -1,0 +1,10 @@
+{
+  "services": {
+    "mark_done": {"service": "mdi:check-circle-outline"},
+    "set_numeric": {"service": "mdi:counter"},
+    "set_time": {"service": "mdi:clock-outline"},
+    "set_selection": {"service": "mdi:format-list-checks"},
+    "skip": {"service": "mdi:skip-next-circle-outline"},
+    "clear": {"service": "mdi:eraser"}
+  }
+}

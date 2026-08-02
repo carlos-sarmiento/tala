@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 
 from .config import get_settings
 from .errors import ApplicationError
+from .home_assistant import router as home_assistant_router
 from .mcp import router as mcp_router
 from .routes import router as api_router
 
@@ -47,4 +48,5 @@ def health() -> dict[str, str]:
 
 
 app.include_router(api_router)
+app.include_router(home_assistant_router)
 app.include_router(mcp_router)

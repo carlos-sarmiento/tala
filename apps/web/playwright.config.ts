@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const webToken = "playwright-web-token-0123456789";
 const mcpToken = "playwright-mcp-token-0123456789";
+const homeAssistantToken = "playwright-ha-token-0123456789";
 const databasePath = `/tmp/tala-playwright-${Date.now()}.db`;
 
 export default defineConfig({
@@ -35,6 +36,7 @@ export default defineConfig({
         `env HABIT_LEDGER_DATABASE_URL=sqlite:///${databasePath} ` +
         `HABIT_LEDGER_WEB_ACCESS_TOKEN=${webToken} ` +
         `HABIT_LEDGER_MCP_BEARER_TOKEN=${mcpToken} ` +
+        `HABIT_LEDGER_HOME_ASSISTANT_BEARER_TOKEN=${homeAssistantToken} ` +
         `HABIT_LEDGER_CORS_ORIGINS='["http://127.0.0.1:5173"]' ` +
         `HABIT_LEDGER_PROFILE_TIMEZONE=America/Chicago ` +
         `sh -c 'cd ../api && uv run alembic upgrade head && ` +
