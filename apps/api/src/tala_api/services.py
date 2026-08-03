@@ -56,11 +56,7 @@ def patch_profile(session: Session, payload: ProfilePatch) -> Profile:
 
 def list_sections(session: Session) -> list[Section]:
     return list(
-        session.scalars(
-            select(Section)
-            .where(Section.archived_at.is_(None))
-            .order_by(Section.sort_order, Section.name)
-        )
+        session.scalars(select(Section).order_by(Section.sort_order, Section.name))
     )
 
 

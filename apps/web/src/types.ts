@@ -19,6 +19,7 @@ export interface ApiToken {
   name: string;
   token_prefix: string;
   created_at: string;
+  last_used_at: string | null;
 }
 
 export interface ApiTokenCreated extends ApiToken {
@@ -30,7 +31,6 @@ export interface Section {
   name: string;
   sort_order: number;
   collapsed: boolean;
-  archived_at: string | null;
 }
 
 export interface SelectOption {

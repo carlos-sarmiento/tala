@@ -55,6 +55,7 @@ class ApiToken(Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     token_prefix: Mapped[str] = mapped_column(String(16))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Section(TimestampMixin, Base):
@@ -64,7 +65,6 @@ class Section(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(120))
     sort_order: Mapped[int] = mapped_column(Integer)
     collapsed: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
-    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     habits: Mapped[list[Habit]] = relationship(back_populates="section")
 
 

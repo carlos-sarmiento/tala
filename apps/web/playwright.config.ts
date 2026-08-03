@@ -39,6 +39,7 @@ export default defineConfig({
         `TALA_CORS_ORIGINS='["http://127.0.0.1:5173"]' ` +
         `TALA_PROFILE_TIMEZONE=America/Chicago ` +
         `sh -c 'cd ../api && uv run alembic upgrade head && ` +
+        `uv run tala-seed && ` +
         `uv run uvicorn tala_api.main:app --host 127.0.0.1 --port 8000'`,
       url: "http://127.0.0.1:8000/health",
       reuseExistingServer: false,

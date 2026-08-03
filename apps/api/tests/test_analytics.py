@@ -139,7 +139,6 @@ def test_perfect_days_require_at_least_one_active_priority_habit(
             name="Core",
             sort_order=0,
             collapsed=False,
-            archived_at=None,
             created_at=now,
             updated_at=now,
         )
@@ -295,7 +294,6 @@ def test_skipped_priority_habit_does_not_block_perfect_day(
             name="Core",
             sort_order=0,
             collapsed=False,
-            archived_at=None,
             created_at=now,
             updated_at=now,
         )

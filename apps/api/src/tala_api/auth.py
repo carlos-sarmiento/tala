@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+from datetime import UTC, datetime, timedelta
 
 from fastapi import Depends, Header
 from sqlalchemy import select
@@ -53,9 +54,24 @@ def require_api_access(
     if hmac.compare_digest(token, settings.proxy_bearer_token):
         return
     token_hash = hash_api_token(token)
-    if session.scalar(select(ApiToken.id).where(ApiToken.token_hash == token_hash)) is not None:
+    api_token = session.scalar(select(ApiToken).where(ApiToken.token_hash == token_hash))
+    if api_token is not None:
+        _record_token_use(session, api_token)
         return
     raise ApplicationError("API bearer token is missing or invalid", "unauthorized", 401)
+
+
+def _record_token_use(session: Session, api_token: ApiToken) -> None:
+    # Track last use for the token management UI. Throttle the write to at most once per
+    # minute so a busy client does not incur a DB write on every authenticated request.
+    # last_used_at round-trips as a naive UTC value on SQLite, so normalize before comparing.
+    now = datetime.now(UTC)
+    last_used = api_token.last_used_at
+    if last_used is not None and last_used.tzinfo is None:
+        last_used = last_used.replace(tzinfo=UTC)
+    if last_used is None or now - last_used >= timedelta(seconds=60):
+        api_token.last_used_at = now
+        session.commit()
 
 
 def require_mcp_access(authorization: str | None = Header(default=None)) -> None:

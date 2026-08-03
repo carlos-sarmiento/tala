@@ -20,20 +20,25 @@ def seed_id(kind: str, name: str) -> uuid.UUID:
 
 
 def seed_database(session: Session, base_date: date = DEFAULT_BASE_DATE) -> None:
-    if session.scalar(select(Profile).limit(1)) is not None:
+    # The baseline migration always creates one default profile, so idempotency keys on
+    # the fixture sections instead: if they exist the demo data has already been seeded.
+    if session.get(Section, seed_id("section", "routines")) is not None:
         return
 
     now = datetime(2026, 7, 27, 12, tzinfo=UTC)
     history_start = datetime.combine(base_date - timedelta(days=27), time.min, tzinfo=UTC)
-    profile = Profile(
-        id=seed_id("profile", "default"),
-        timezone="America/Chicago",
-        week_start="monday",
-        time_format="12h",
-        theme="light",
-        created_at=now,
-        updated_at=now,
-    )
+    # Update the existing default profile in place (there is only ever one) rather than
+    # inserting a second row; fall back to creating it if the DB has none.
+    profile = session.scalar(select(Profile).limit(1))
+    if profile is None:
+        profile = Profile(id=seed_id("profile", "default"))
+        session.add(profile)
+    profile.timezone = "America/Chicago"
+    profile.week_start = "monday"
+    profile.time_format = "12h"
+    profile.theme = "light"
+    profile.created_at = now
+    profile.updated_at = now
     routines = Section(
         id=seed_id("section", "routines"),
         name="Routines",
@@ -48,7 +53,7 @@ def seed_database(session: Session, base_date: date = DEFAULT_BASE_DATE) -> None
         created_at=now,
         updated_at=now,
     )
-    session.add_all([profile, routines, wellbeing])
+    session.add_all([routines, wellbeing])
 
     definitions = [
         ("Exercise", "boolean", "#16a34a", routines, [0, 1, 2, 3, 4], None, None, None, True),

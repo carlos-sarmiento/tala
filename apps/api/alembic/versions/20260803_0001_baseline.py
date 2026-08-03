@@ -1,21 +1,27 @@
-"""Create the initial Tala schema and deterministic fixtures.
+"""Baseline Tala schema.
 
-Revision ID: 20260727_0001
+This is a squashed baseline that replaces the original migration chain. It creates
+the full schema from the current models and seeds only the single default profile
+row the application requires at startup (services.get_profile assumes exactly one
+profile exists). It deliberately imports no application code and inserts no demo or
+fixture data — demo history lives solely in the seed script (``tala-seed``).
+
+Revision ID: 20260803_0001
 Revises:
-Create Date: 2026-07-27 00:00:00
+Create Date: 2026-08-03 00:00:00
 """
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Sequence
+from datetime import UTC, datetime
 
 import sqlalchemy as sa
-from sqlalchemy.orm import Session
 
 from alembic import op
-from tala_api.seed import DEFAULT_BASE_DATE, seed_database
 
-revision: str = "20260727_0001"
+revision: str = "20260803_0001"
 down_revision: str | None = None
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
@@ -40,12 +46,23 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_table(
+        "api_tokens",
+        sa.Column("id", sa.Uuid(), nullable=False),
+        sa.Column("name", sa.String(length=120), nullable=False),
+        sa.Column("token_hash", sa.String(length=64), nullable=False),
+        sa.Column("token_prefix", sa.String(length=16), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("last_used_at", sa.DateTime(timezone=True), nullable=True),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("name"),
+        sa.UniqueConstraint("token_hash"),
+    )
+    op.create_table(
         "sections",
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("name", sa.String(length=120), nullable=False),
         sa.Column("sort_order", sa.Integer(), nullable=False),
         sa.Column("collapsed", sa.Boolean(), server_default=sa.false(), nullable=False),
-        sa.Column("archived_at", sa.DateTime(timezone=True), nullable=True),
         *timestamps(),
         sa.PrimaryKeyConstraint("id"),
     )
@@ -146,8 +163,34 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
     )
 
-    with Session(bind=op.get_bind(), expire_on_commit=False) as session:
-        seed_database(session, DEFAULT_BASE_DATE)
+    # Seed the single default profile the application assumes exists at startup.
+    # Conservative defaults only (UTC, week starts Monday, 24-hour clock, system theme);
+    # the profile is editable from Settings once the app is running.
+    profiles = sa.table(
+        "profiles",
+        sa.column("id", sa.Uuid()),
+        sa.column("timezone", sa.String()),
+        sa.column("week_start", sa.String()),
+        sa.column("time_format", sa.String()),
+        sa.column("theme", sa.String()),
+        sa.column("created_at", sa.DateTime(timezone=True)),
+        sa.column("updated_at", sa.DateTime(timezone=True)),
+    )
+    now = datetime.now(UTC)
+    op.bulk_insert(
+        profiles,
+        [
+            {
+                "id": uuid.uuid4(),
+                "timezone": "UTC",
+                "week_start": "monday",
+                "time_format": "24h",
+                "theme": "system",
+                "created_at": now,
+                "updated_at": now,
+            }
+        ],
+    )
 
 
 def downgrade() -> None:
@@ -158,4 +201,5 @@ def downgrade() -> None:
     op.drop_table("select_options")
     op.drop_table("habits")
     op.drop_table("sections")
+    op.drop_table("api_tokens")
     op.drop_table("profiles")

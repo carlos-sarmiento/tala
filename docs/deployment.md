@@ -71,6 +71,22 @@ Run migrations before starting the API:
 bun run db:upgrade
 ```
 
+`db:upgrade` provisions the schema and the single default profile the API
+needs; it seeds no demo data. Production deployments run only `db:upgrade` —
+never `db:seed`, which loads the local demo fixtures.
+
+### Rebaselined migration history
+
+The migration history was squashed to a single clean baseline
+(`20260803_0001`). The old multi-step chain — which seeded demo history
+directly in the initial migration — no longer exists, so Alembic cannot
+upgrade a database created under it. An existing `tala-data` volume from the
+old chain must be reset before deploying: because that volume held only the
+demo fixtures, wipe it (delete the volume so a fresh `db:upgrade` recreates
+the schema). If a volume holds real data, stamp it to the new baseline
+instead (`alembic stamp 20260803_0001`) after confirming its schema already
+matches.
+
 ## Reverse-proxy shape
 
 The exact syntax depends on the access proxy, but the routing contract is:

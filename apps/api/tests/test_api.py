@@ -116,6 +116,32 @@ async def test_api_token_names_are_unique(
     assert duplicate.json()["code"] == "conflict"
 
 
+async def test_api_token_records_last_used_on_authentication(
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
+) -> None:
+    created = await client.post(
+        "/api/access-tokens", headers=proxy_headers, json={"name": "Usage tracked"}
+    )
+    assert created.status_code == 201
+    assert created.json()["last_used_at"] is None
+
+    token_id = created.json()["id"]
+
+    def find_token(payload: list[dict]) -> dict:
+        return next(token for token in payload if token["id"] == token_id)
+
+    before = await client.get("/api/access-tokens", headers=proxy_headers)
+    assert find_token(before.json())["last_used_at"] is None
+
+    used = await client.get(
+        "/api/context", headers={"Authorization": f"Bearer {created.json()['token']}"}
+    )
+    assert used.status_code == 200
+
+    after = await client.get("/api/access-tokens", headers=proxy_headers)
+    assert find_token(after.json())["last_used_at"] is not None
+
+
 async def test_home_assistant_api_accepts_a_managed_api_token(
     client: httpx.AsyncClient,
     proxy_headers: dict[str, str],

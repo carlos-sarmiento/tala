@@ -55,6 +55,7 @@ def create_api_token(
         name=record.name,
         token_prefix=record.token_prefix,
         created_at=record.created_at,
+        last_used_at=record.last_used_at,
         token=token,
     )
 

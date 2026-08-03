@@ -1,3 +1,3 @@
 """Metadata for the OpenAPI contract used to generate this client."""
 
-OPENAPI_SHA256 = "985fbab0cdf2ebfce16477cd22915fd159a9fd45b89d41c50e23baf07429b911"
+OPENAPI_SHA256 = "d4a955639aefaf46c1f192186e464039395b0c0b9f94204b09269e5b9ef94767"

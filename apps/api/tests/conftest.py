@@ -21,7 +21,9 @@ os.environ["TALA_MCP_BEARER_TOKEN"] = "test-mcp-token-0123456789"
 os.environ["TALA_CORS_ORIGINS"] = '["http://localhost:5173"]'
 os.environ["TALA_PROFILE_TIMEZONE"] = "America/Chicago"
 
+from tala_api.database import SessionLocal  # noqa: E402
 from tala_api.main import app  # noqa: E402
+from tala_api.seed import seed_database  # noqa: E402
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -31,6 +33,10 @@ def migrated_database() -> None:
     config = Config(str(API_ROOT / "alembic.ini"))
     config.set_main_option("script_location", str(API_ROOT / "alembic"))
     command.upgrade(config, "head")
+    # The baseline migration no longer seeds demo data, so load the deterministic
+    # fixtures the API tests assert against.
+    with SessionLocal() as session:
+        seed_database(session)
     yield
     if DATABASE_URL.startswith("sqlite"):
         DATABASE_PATH.unlink(missing_ok=True)

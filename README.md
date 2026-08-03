@@ -40,14 +40,17 @@ not inflate the daily logging route.
 cp .env.example .env
 bun install
 bun run db:upgrade
+bun run db:seed
 bun run dev
 ```
 
 The web client runs on `http://localhost:5173`; the API runs on
 `http://localhost:8000`. Replace every placeholder token in `.env` before starting.
 
-The initial migration creates the schema and deterministic demo history. To reseed a new
-database at another date:
+`db:upgrade` creates the schema only — it leaves the database empty apart
+from the single default profile the API needs to start. The deterministic
+28-day demo fixtures live in the seed script, so run `db:seed` to load them
+(skip it for an empty database). To seed at another anchor date:
 
 ```bash
 bun run db:seed -- --base-date 2026-07-27

@@ -57,6 +57,7 @@ class ApiTokenRead(BaseModel):
     name: str
     token_prefix: str
     created_at: datetime
+    last_used_at: datetime | None
 
 
 class ApiTokenCreated(ApiTokenRead):
@@ -81,7 +82,6 @@ class SectionRead(BaseModel):
     name: str
     sort_order: int
     collapsed: bool
-    archived_at: datetime | None
 
 
 class SelectOptionWrite(BaseModel):

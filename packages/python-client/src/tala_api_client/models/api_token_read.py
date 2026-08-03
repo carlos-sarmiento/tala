@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Mapping
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 from uuid import UUID
 
 from attrs import define as _attrs_define
@@ -17,12 +17,14 @@ class ApiTokenRead:
     Attributes:
         created_at (datetime.datetime):
         id (UUID):
+        last_used_at (datetime.datetime | None):
         name (str):
         token_prefix (str):
     """
 
     created_at: datetime.datetime
     id: UUID
+    last_used_at: datetime.datetime | None
     name: str
     token_prefix: str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -31,6 +33,12 @@ class ApiTokenRead:
         created_at = self.created_at.isoformat()
 
         id = str(self.id)
+
+        last_used_at: None | str
+        if isinstance(self.last_used_at, datetime.datetime):
+            last_used_at = self.last_used_at.isoformat()
+        else:
+            last_used_at = self.last_used_at
 
         name = self.name
 
@@ -42,6 +50,7 @@ class ApiTokenRead:
             {
                 "created_at": created_at,
                 "id": id,
+                "last_used_at": last_used_at,
                 "name": name,
                 "token_prefix": token_prefix,
             }
@@ -56,6 +65,21 @@ class ApiTokenRead:
 
         id = UUID(d.pop("id"))
 
+        def _parse_last_used_at(data: object) -> datetime.datetime | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                last_used_at_type_0 = datetime.datetime.fromisoformat(data)
+
+                return last_used_at_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None, data)
+
+        last_used_at = _parse_last_used_at(d.pop("last_used_at"))
+
         name = d.pop("name")
 
         token_prefix = d.pop("token_prefix")
@@ -63,6 +87,7 @@ class ApiTokenRead:
         api_token_read = cls(
             created_at=created_at,
             id=id,
+            last_used_at=last_used_at,
             name=name,
             token_prefix=token_prefix,
         )

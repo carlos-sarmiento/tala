@@ -28,6 +28,18 @@
             "title": "Id",
             "type": "string"
           },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -46,6 +58,7 @@
           "name",
           "token_prefix",
           "created_at",
+          "last_used_at",
           "token"
         ],
         "title": "ApiTokenCreated",
@@ -63,6 +76,18 @@
             "title": "Id",
             "type": "string"
           },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -76,7 +101,8 @@
           "id",
           "name",
           "token_prefix",
-          "created_at"
+          "created_at",
+          "last_used_at"
         ],
         "title": "ApiTokenRead",
         "type": "object"
@@ -1659,18 +1685,6 @@
       },
       "SectionRead": {
         "properties": {
-          "archived_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Archived At"
-          },
           "collapsed": {
             "title": "Collapsed",
             "type": "boolean"
@@ -1693,8 +1707,7 @@
           "id",
           "name",
           "sort_order",
-          "collapsed",
-          "archived_at"
+          "collapsed"
         ],
         "title": "SectionRead",
         "type": "object"
