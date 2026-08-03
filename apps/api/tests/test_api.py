@@ -81,6 +81,20 @@ async def test_trusted_proxy_requests_need_no_token(client: httpx.AsyncClient) -
     assert response.status_code == 200
 
 
+async def test_invalid_bearer_is_rejected_even_from_the_trusted_proxy(
+    client: httpx.AsyncClient,
+) -> None:
+    # A presented credential is always validated on its own merits: a request that
+    # carries a bogus bearer token is rejected even when it arrives through the
+    # trusted proxy. Otherwise a proxy route that forwards token-carrying requests
+    # without interactive auth would accept any garbage bearer value.
+    response = await client.get(
+        "/api/context", headers={"Authorization": "Bearer not-a-real-token"}
+    )
+    assert response.status_code == 401
+    assert response.json()["code"] == "unauthorized"
+
+
 async def test_ui_can_create_list_use_and_revoke_multiple_api_tokens(
     client: httpx.AsyncClient, trusted_headers: dict[str, str]
 ) -> None:

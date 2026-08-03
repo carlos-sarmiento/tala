@@ -76,18 +76,22 @@ def require_api_access(
     credentials: HTTPAuthorizationCredentials | None = Security(bearer_scheme),
     session: Session = Depends(get_session),
 ) -> None:
-    # A request is authorized if it comes through the trusted proxy (the access
-    # proxy already authenticated the human) OR it carries a valid managed token.
-    if is_proxy_authenticated(request):
-        return
+    # A request is authorized if it carries a valid managed token, or if it
+    # carries no credential and comes through the trusted proxy (the access
+    # proxy already authenticated the human). A presented credential is always
+    # validated on its own merits and never falls back to proxy trust —
+    # otherwise a proxy route that forwards token-carrying requests without
+    # interactive auth would accept any garbage bearer value.
     token = _bearer(credentials)
-    if token is None:
+    if token is not None:
+        api_token = session.scalar(
+            select(ApiToken).where(ApiToken.token_hash == hash_api_token(token))
+        )
+        if api_token is not None:
+            _record_token_use(session, api_token)
+            return
         raise ApplicationError("API bearer token is missing or invalid", "unauthorized", 401)
-    api_token = session.scalar(
-        select(ApiToken).where(ApiToken.token_hash == hash_api_token(token))
-    )
-    if api_token is not None:
-        _record_token_use(session, api_token)
+    if is_proxy_authenticated(request):
         return
     raise ApplicationError("API bearer token is missing or invalid", "unauthorized", 401)
 
