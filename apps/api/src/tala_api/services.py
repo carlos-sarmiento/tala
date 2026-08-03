@@ -142,11 +142,14 @@ def patch_habit(session: Session, habit_id: uuid.UUID, payload: HabitPatch) -> H
     for field, value in values.items():
         setattr(habit, field, value)
     if payload.select_options is not None:
-        if habit.type != "select":
+        # Only a non-empty options list on a non-select habit is an error; an
+        # empty list is a no-op (the client sends [] for every non-select save),
+        # matching HabitCreate.validate_configuration.
+        if payload.select_options and habit.type != "select":
             raise ApplicationError("Only select habits can define options", "invalid_options")
         habit.select_options = build_select_options(payload.select_options)
     if payload.conditional_bands is not None:
-        if habit.type not in {"numeric", "time"}:
+        if payload.conditional_bands and habit.type not in {"numeric", "time"}:
             raise ApplicationError(
                 "Only numeric and time habits can define conditional bands",
                 "invalid_conditional_bands",

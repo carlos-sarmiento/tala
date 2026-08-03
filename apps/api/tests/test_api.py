@@ -648,6 +648,33 @@ async def test_patch_habit_and_section_update_fields(
     assert invalid_weekdays.json()["code"] == "invalid_weekdays"
 
 
+async def test_patch_non_select_habit_tolerates_empty_options_and_bands(
+    client: httpx.AsyncClient, trusted_headers: dict[str, str]
+) -> None:
+    # The web editor sends select_options: [] (and conditional_bands: []) on
+    # every save. Patching a non-select habit with empty lists must succeed;
+    # only a non-empty list on the wrong habit type is an error.
+    habits = await _habits_by_name(client, trusted_headers)
+    wake_up = habits["Wake up"]  # a time habit
+
+    ok = await client.patch(
+        f"/api/habits/{wake_up['id']}",
+        headers=trusted_headers,
+        json={"name": "Wake up early", "select_options": [], "conditional_bands": []},
+    )
+    rejected = await client.patch(
+        f"/api/habits/{wake_up['id']}",
+        headers=trusted_headers,
+        json={"select_options": [{"label": "Nope", "color": "#123456"}]},
+    )
+
+    assert ok.status_code == 200
+    assert ok.json()["name"] == "Wake up early"
+    assert ok.json()["select_options"] == []
+    assert rejected.status_code == 400
+    assert rejected.json()["code"] == "invalid_options"
+
+
 async def test_rest_clear_entry_removes_the_row(
     client: httpx.AsyncClient, trusted_headers: dict[str, str]
 ) -> None:
