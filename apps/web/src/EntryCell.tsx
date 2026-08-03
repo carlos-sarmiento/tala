@@ -7,7 +7,8 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from "react";
-import { cellState, conditionalColor, formatCellValue, goalSatisfied } from "./gridModel";
+import { weekdayIndex } from "./dates";
+import { cellState, conditionalColor, formatCellValue, goalSatisfied, isOffSchedule } from "./gridModel";
 import { parseFlexibleTime } from "./timeParse";
 import type { Entry, EntryPayload, Habit, Profile } from "./types";
 
@@ -49,7 +50,11 @@ export function EntryCell(props: EntryCellProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const cancelledRef = useRef(false);
   const clickTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const editable = state !== "excluded" && state !== "future";
+  // Off-schedule (non-active weekday) cells are now loggable — only future
+  // cells stay locked. A completion recorded off-schedule is record-only.
+  const scheduled = habit.active_weekdays.includes(weekdayIndex(date));
+  const offSchedule = isOffSchedule(habit, entry, date, today);
+  const editable = state !== "future";
   const value = formatCellValue(habit, entry, profile);
 
   useEffect(() => {
@@ -71,8 +76,13 @@ export function EntryCell(props: EntryCellProps) {
   function beginEditing() {
     if (!editable || pending) return;
     if (habit.type === "boolean") {
-      const next =
-        state === "done"
+      // On a scheduled day: done → skip → clear → done. Off-schedule days have
+      // no obligation, so skip is meaningless there: toggle done ↔ clear only.
+      const next = !scheduled
+        ? state === "done"
+          ? null
+          : { boolean_state: "done" as const, note: entry?.note }
+        : state === "done"
           ? { boolean_state: "skip" as const, note: entry?.note }
           : state === "skip"
             ? null
@@ -218,7 +228,7 @@ export function EntryCell(props: EntryCellProps) {
       openDialog("note");
       return;
     }
-    if (event.key.toLowerCase() === "s" && editable && !isEditableTarget(event.target)) {
+    if (event.key.toLowerCase() === "s" && editable && scheduled && !isEditableTarget(event.target)) {
       event.preventDefault();
       void onSave({ boolean_state: "skip", note: entry?.note }).catch(() => undefined);
       return;
@@ -232,6 +242,7 @@ export function EntryCell(props: EntryCellProps) {
   function handleDialogKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (
       event.key.toLowerCase() === "s" &&
+      scheduled &&
       !event.ctrlKey &&
       !event.metaKey &&
       !event.altKey &&
@@ -257,8 +268,13 @@ export function EntryCell(props: EntryCellProps) {
     openDialog("note");
   }
 
-  const stateDescription =
+  const baseDescription =
     state === "value" ? value : state === "done" ? "done" : state === "skip" ? "skipped" : state;
+  const stateDescription = offSchedule
+    ? `${baseDescription}, off-schedule`
+    : state === "excluded"
+      ? "not scheduled, tap to log"
+      : baseDescription;
   const displayValue = variant === "today"
     ? state === "empty"
       ? habit.type === "boolean" ? "Mark done" : "Log value"
@@ -269,7 +285,7 @@ export function EntryCell(props: EntryCellProps) {
           : state === "excluded"
             ? "Not scheduled"
             : value
-    : state === "excluded" ? "⊘" : state === "missed" ? "·" : state === "future" ? "" : value;
+    : state === "excluded" ? "＋" : state === "missed" ? "·" : state === "future" ? "" : value;
   const ariaLabel = `${habit.name}, ${date}, ${stateDescription}${entry?.note ? ", has note" : ""}${pending ? ", saving" : ""}${error ? `, save failed: ${error}` : ""}`;
   const color = conditionalColor(habit, entry);
   const style = {
@@ -290,7 +306,7 @@ export function EntryCell(props: EntryCellProps) {
         data-column={column}
         data-state={state}
         data-goal={goal === null ? undefined : goal ? "met" : "missed"}
-        className={`entry-cell ${variant === "today" ? "today-entry-cell " : ""}state-${state}${date === today ? " is-today" : ""}${pending ? " is-pending" : ""}${error ? " has-error" : ""}${entry?.note ? " has-note" : ""}${color ? " has-band" : ""}`}
+        className={`entry-cell ${variant === "today" ? "today-entry-cell " : ""}state-${state}${date === today ? " is-today" : ""}${offSchedule ? " is-off-schedule" : ""}${state === "excluded" ? " is-loggable" : ""}${pending ? " is-pending" : ""}${error ? " has-error" : ""}${entry?.note ? " has-note" : ""}${color ? " has-band" : ""}`}
         style={style}
         aria-label={ariaLabel}
         aria-disabled={!editable}
@@ -409,14 +425,16 @@ export function EntryCell(props: EntryCellProps) {
             </div>
             {validationError && <p className="form-error" role="alert">{validationError}</p>}
             <div className="sheet-actions">
-              <button
-                type="button"
-                className="secondary-button skip-button"
-                title={state === "skip" ? "Remove the skip from this day" : "Keyboard shortcut: S"}
-                onClick={() => void (state === "skip" ? clearSkip() : markSkipped(noteDraft))}
-              >
-                {state === "skip" ? "Clear skip" : "Mark skipped"}
-              </button>
+              {scheduled && (
+                <button
+                  type="button"
+                  className="secondary-button skip-button"
+                  title={state === "skip" ? "Remove the skip from this day" : "Keyboard shortcut: S"}
+                  onClick={() => void (state === "skip" ? clearSkip() : markSkipped(noteDraft))}
+                >
+                  {state === "skip" ? "Clear skip" : "Mark skipped"}
+                </button>
+              )}
               <Dialog.Close asChild><button type="button" className="secondary-button">Cancel</button></Dialog.Close>
               <button type="button" className="primary-button" onClick={() => void commitDialog()}>Save</button>
             </div>

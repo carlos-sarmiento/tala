@@ -323,9 +323,11 @@ async def test_home_assistant_value_update_preserves_note_unless_explicitly_clea
     assert cleared.json()["note"] is None
 
 
-async def test_excluded_weekday_rejects_write(
+async def test_off_schedule_write_is_allowed(
     client: httpx.AsyncClient, trusted_headers: dict[str, str]
 ) -> None:
+    # A habit may be logged on a weekday outside its schedule (an off-schedule
+    # completion). 2026-07-26 is not an active weekday for Exercise.
     habits = (await client.get("/api/habits", headers=trusted_headers)).json()
     exercise_id = next(habit["id"] for habit in habits if habit["name"] == "Exercise")
     response = await client.put(
@@ -333,8 +335,14 @@ async def test_excluded_weekday_rejects_write(
         headers=trusted_headers,
         json={"boolean_state": "done"},
     )
-    assert response.status_code == 409
-    assert response.json()["code"] == "excluded_day"
+    assert response.status_code == 200
+    assert response.json()["boolean_state"] == "done"
+
+    entries = await client.get(
+        "/api/entries?from=2026-07-26&to=2026-07-26", headers=trusted_headers
+    )
+    logged = [e for e in entries.json()["entries"] if e["habit_id"] == exercise_id]
+    assert logged and logged[0]["boolean_state"] == "done"
 
 
 async def test_mcp_boundary_is_separate(

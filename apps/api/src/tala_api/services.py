@@ -205,8 +205,10 @@ def set_entry(
     session: Session, habit_id: uuid.UUID, local_date: date, payload: EntryWrite
 ) -> Entry:
     habit = get_habit(session, habit_id)
-    if local_date.weekday() not in habit.active_weekdays:
-        raise ApplicationError(f"{habit.name} is excluded on this weekday", "excluded_day", 409)
+    # Off-schedule completions are allowed: a habit may be logged on a weekday
+    # outside its active_weekdays (e.g. done early). Such entries are neutral in
+    # analytics (streaks/rates count only active days), so recording one never
+    # advances or breaks a streak. Future dates remain rejected.
     if local_date > today_for_profile(get_profile(session)):
         raise ApplicationError("Entries cannot be dated in the future", "future_date")
 

@@ -705,7 +705,7 @@ a,
   transition: background-color 100ms ease, box-shadow 100ms ease;
 }
 
-.entry-cell:hover:not(.state-excluded):not(.state-future),
+.entry-cell:hover:not(.state-future),
 .entry-cell:focus-visible {
   z-index: 5;
   box-shadow: inset 0 0 0 2px var(--blue);
@@ -730,9 +730,23 @@ a,
 }
 
 .entry-cell.state-excluded {
-  color: #c2c6bd;
-  cursor: not-allowed;
+  color: #d3d7cd;
+  cursor: pointer;
   background: repeating-linear-gradient(-45deg, #fafaf8, #fafaf8 4px, #f2f3ef 4px, #f2f3ef 5px);
+}
+
+/* Off-schedule days have no obligation but can be logged: reveal the "＋"
+   affordance on hover/focus. */
+.entry-cell.state-excluded:hover,
+.entry-cell.state-excluded:focus-visible {
+  color: var(--blue);
+}
+
+/* A completion recorded outside the habit's schedule: same fill as a scheduled
+   done/value, plus a dashed ring so it reads as off-schedule (record-only). */
+.entry-cell.is-off-schedule {
+  outline: 2px dashed var(--habit-color, var(--green));
+  outline-offset: -3px;
 }
 
 .entry-cell.state-future {

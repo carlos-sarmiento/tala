@@ -17,15 +17,39 @@ export type CellState =
   | "excluded"
   | "value";
 
+function hasValue(entry: Entry | undefined): boolean {
+  return Boolean(
+    entry &&
+      (entry.numeric_value !== null ||
+        entry.time_value !== null ||
+        entry.selected_option_ids.length > 0),
+  );
+}
+
 export function cellState(habit: Habit, entry: Entry | undefined, date: string, today: string): CellState {
   if (date > today) return "future";
-  if (!habit.active_weekdays.includes(weekdayIndex(date))) return "excluded";
-  if (entry?.boolean_state === "skip") return "skip";
+  const scheduled = habit.active_weekdays.includes(weekdayIndex(date));
+  // A completion logged on a non-scheduled day (off-schedule) still renders as
+  // done/value so it's visible; the off-schedule marker is layered on via
+  // isOffSchedule. A skip only means something on a scheduled day.
   if (entry?.boolean_state === "done") return "done";
-  if (entry && (entry.numeric_value !== null || entry.time_value !== null || entry.selected_option_ids.length > 0)) {
-    return "value";
-  }
+  if (hasValue(entry)) return "value";
+  if (!scheduled) return "excluded";
+  if (entry?.boolean_state === "skip") return "skip";
   return date < today ? "missed" : "empty";
+}
+
+// True when a habit was logged on a day outside its schedule. Such entries are
+// record-only: they display distinctly but never affect streaks or rates.
+export function isOffSchedule(
+  habit: Habit,
+  entry: Entry | undefined,
+  date: string,
+  today: string,
+): boolean {
+  if (date > today) return false;
+  if (habit.active_weekdays.includes(weekdayIndex(date))) return false;
+  return entry?.boolean_state === "done" || hasValue(entry);
 }
 
 export function goalSatisfied(habit: Habit, entry: Entry | undefined): boolean | null {

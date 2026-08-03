@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cellState, conditionalColor, formatCellValue, goalSatisfied } from "./gridModel";
+import { cellState, conditionalColor, formatCellValue, goalSatisfied, isOffSchedule } from "./gridModel";
 import type { Entry, Habit, Profile } from "./types";
 
 const profile: Profile = {
@@ -64,6 +64,28 @@ describe("grid model", () => {
     expect(cellState(weekdaysOnly, undefined, "2026-07-25", "2026-07-27")).toBe("excluded");
     expect(cellState(weekdaysOnly, undefined, "2026-07-24", "2026-07-27")).toBe("missed");
     expect(cellState(weekdaysOnly, undefined, "2026-07-28", "2026-07-27")).toBe("future");
+  });
+
+  it("surfaces off-schedule completions and marks them", () => {
+    // 2026-07-25 is a Saturday — off-schedule for a Mon-Fri habit.
+    const weekdaysOnly = habit({ active_weekdays: [0, 1, 2, 3, 4] });
+    const done = entry({
+      local_date: "2026-07-25",
+      boolean_state: "done",
+      numeric_value: null,
+    });
+
+    // A done logged off-schedule renders as done (not hidden as excluded) and is
+    // flagged off-schedule; an empty off-schedule day stays excluded.
+    expect(cellState(weekdaysOnly, done, "2026-07-25", "2026-07-27")).toBe("done");
+    expect(isOffSchedule(weekdaysOnly, done, "2026-07-25", "2026-07-27")).toBe(true);
+    expect(isOffSchedule(weekdaysOnly, undefined, "2026-07-25", "2026-07-27")).toBe(false);
+
+    // A scheduled done is not off-schedule; a skip off-schedule is meaningless.
+    const scheduledDone = entry({ local_date: "2026-07-24", boolean_state: "done", numeric_value: null });
+    expect(isOffSchedule(weekdaysOnly, scheduledDone, "2026-07-24", "2026-07-27")).toBe(false);
+    const offScheduleSkip = entry({ local_date: "2026-07-25", boolean_state: "skip", numeric_value: null });
+    expect(cellState(weekdaysOnly, offScheduleSkip, "2026-07-25", "2026-07-27")).toBe("excluded");
   });
 
   it("evaluates goals and conditional bands", () => {

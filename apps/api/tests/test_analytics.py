@@ -99,6 +99,31 @@ def test_streaks_pause_for_skip_and_excluded_days() -> None:
     assert streaks(tracked, days, entries, date(2026, 7, 27), goal=False) == (1, 3)
 
 
+def test_off_schedule_completion_is_neutral() -> None:
+    # Record-only semantics: a done on a non-active weekday must not change
+    # streaks, the tracking rate, or perfect days. The off-schedule entry is
+    # only stored/displayed; analytics still count scheduled days only.
+    tracked = habit(weekdays=[0, 1, 2, 3, 4])  # Mon-Fri
+    days = [date(2026, 7, 20) + timedelta(days=offset) for offset in range(7)]  # Mon..Sun
+    today = date(2026, 7, 26)  # Sunday
+    saturday = date(2026, 7, 25)
+    assert is_active_day(tracked, saturday) is False
+
+    scheduled = {
+        day: entry(tracked.id, day) for day in days if day.weekday() in (0, 1, 2, 3, 4)
+    }
+    with_off_schedule = {**scheduled, saturday: entry(tracked.id, saturday)}
+
+    assert streaks(tracked, days, with_off_schedule, today, goal=False) == streaks(
+        tracked, days, scheduled, today, goal=False
+    )
+    base = compute_habit_stats(tracked, days, scheduled, today).read
+    off = compute_habit_stats(tracked, days, with_off_schedule, today).read
+    assert off.tracking_rate == base.tracking_rate
+    assert off.possible_days == base.possible_days
+    assert off.tracking_current_streak == base.tracking_current_streak
+
+
 def test_blank_or_non_goal_today_does_not_break_current_streak() -> None:
     tracked = habit()
     days = [date(2026, 7, 24) + timedelta(days=offset) for offset in range(4)]

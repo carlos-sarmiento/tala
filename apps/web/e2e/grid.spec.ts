@@ -56,6 +56,35 @@ test("desktop timeline edits and skips a numeric value in place", async ({ page 
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("logs an off-schedule completion on a non-scheduled day", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chromium", "desktop interaction");
+  await page.goto("/");
+  await expect(page.getByRole("grid", { name: "Timeline habit grid" })).toBeVisible();
+
+  // Exercise is a Mon-Fri boolean habit, so its weekend cells are off-schedule
+  // (rendered "excluded"). Clicking one logs a done that reads as off-schedule.
+  const excluded = page
+    .locator('[data-grid-cell][data-habit="Exercise"][data-state="excluded"]')
+    .first();
+  await expect(excluded).toBeVisible();
+  const cellDate = await excluded.getAttribute("data-date");
+  // Re-target by habit+date so the locator stays stable once the state changes.
+  const offCell = page.locator(`[data-grid-cell][data-habit="Exercise"][data-date="${cellDate}"]`);
+
+  const saved = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/habits/") &&
+      response.url().includes(`/entries/${cellDate}`) &&
+      response.request().method() === "PUT",
+  );
+  await offCell.click();
+  expect((await saved).ok()).toBe(true);
+
+  await expect(offCell).toHaveAttribute("data-state", "done");
+  await expect(offCell).toHaveClass(/is-off-schedule/);
+  await expect(offCell).toHaveAttribute("aria-label", /Exercise, .* off-schedule/);
+});
+
 test("mobile home defaults to Today and logs from habit cards", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "pixel-9-xl", "phone interaction");
   await page.goto("/");
