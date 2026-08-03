@@ -91,5 +91,17 @@ def test_contract_hash_is_embedded() -> None:
     assert all(character in "0123456789abcdef" for character in OPENAPI_SHA256)
 
 
+def test_openapi_sha256_matches_file_hash() -> None:
+    import hashlib
+    from pathlib import Path
+
+    openapi_file = Path(__file__).parent.parent / "openapi.json"
+    actual_hash = hashlib.sha256(openapi_file.read_bytes()).hexdigest()
+    assert OPENAPI_SHA256 == actual_hash, (
+        f"OPENAPI_SHA256 ({OPENAPI_SHA256}) does not match the actual file hash ({actual_hash}). "
+        "Regenerate the Python client with check-python-client.sh."
+    )
+
+
 def test_mcp_transport_is_not_exposed_by_the_rest_client() -> None:
     assert importlib.util.find_spec("tala_api_client.api.mcp") is None

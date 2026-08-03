@@ -26,7 +26,25 @@
     },
     "abort": {
       "already_configured": "This Tala profile is already configured",
-      "reauth_successful": "Tala authentication was updated"
+      "reauth_successful": "Tala authentication was updated",
+      "reauth_failed": "Tala reauth entry not found"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tala options",
+        "description": "Configure Tala integration options.",
+        "data": {
+          "url": "Tala URL",
+          "stats_days": "Statistics window (days)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to connect to Tala",
+      "invalid_auth": "Tala rejected the bearer token",
+      "unknown": "Unexpected error"
     }
   },
   "services": {
@@ -61,10 +79,10 @@
     },
     "set_selection": {
       "name": "Set selection",
-      "description": "Set a Select habit entry using one or more comma-separated option labels.",
+      "description": "Set a Select habit entry using one or more option labels.",
       "fields": {
         "habit": {"name": "Habit", "description": "The Tala habit device to update."},
-        "selections": {"name": "Selections", "description": "Comma-separated Tala option labels."},
+        "selections": {"name": "Selections", "description": "Tala option labels (list of strings)."},
         "date": {"name": "Date", "description": "Optional Tala-local date; defaults to today."},
         "note": {"name": "Note", "description": "Optional note to store with the entry."}
       }

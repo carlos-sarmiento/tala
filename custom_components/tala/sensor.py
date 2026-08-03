@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -45,6 +45,7 @@ class TalaTodayProgressSensor(TalaServiceEntity, SensorEntity):
     _attr_name = "Today progress"
     _attr_icon = "mdi:progress-check"
     _attr_native_unit_of_measurement = "%"
+    _attr_state_class = SensorStateClass.MEASUREMENT
 
     def __init__(self, coordinator: TalaDataUpdateCoordinator) -> None:
         super().__init__(coordinator)
@@ -219,11 +220,15 @@ class TalaHabitValueSensor(TalaHabitEntity, SensorEntity):
 class TalaTrackingRateSensor(TalaHabitEntity, SensorEntity):
     _attr_icon = "mdi:chart-donut"
     _attr_native_unit_of_measurement = "%"
+    _attr_state_class = SensorStateClass.MEASUREMENT
 
     def __init__(self, coordinator: TalaDataUpdateCoordinator, habit_id: str) -> None:
         super().__init__(coordinator, habit_id)
         self._attr_unique_id = f"{habit_id}_tracking_rate"
-        self._attr_name = f"{coordinator.stats_days}-day tracking rate"
+
+    @property
+    def name(self) -> str:
+        return f"{self.coordinator.stats_days}-day tracking rate"
 
     @property
     def native_value(self) -> int | None:
@@ -246,11 +251,15 @@ class TalaTrackingRateSensor(TalaHabitEntity, SensorEntity):
 class TalaGoalRateSensor(TalaHabitEntity, SensorEntity):
     _attr_icon = "mdi:target"
     _attr_native_unit_of_measurement = "%"
+    _attr_state_class = SensorStateClass.MEASUREMENT
 
     def __init__(self, coordinator: TalaDataUpdateCoordinator, habit_id: str) -> None:
         super().__init__(coordinator, habit_id)
         self._attr_unique_id = f"{habit_id}_goal_rate"
-        self._attr_name = f"{coordinator.stats_days}-day goal rate"
+
+    @property
+    def name(self) -> str:
+        return f"{self.coordinator.stats_days}-day goal rate"
 
     @property
     def native_value(self) -> int | None:
@@ -264,7 +273,10 @@ class TalaAverageSensor(TalaHabitEntity, SensorEntity):
     def __init__(self, coordinator: TalaDataUpdateCoordinator, habit_id: str) -> None:
         super().__init__(coordinator, habit_id)
         self._attr_unique_id = f"{habit_id}_average"
-        self._attr_name = f"{coordinator.stats_days}-day average"
+
+    @property
+    def name(self) -> str:
+        return f"{self.coordinator.stats_days}-day average"
 
     @property
     def native_value(self) -> Decimal | None:

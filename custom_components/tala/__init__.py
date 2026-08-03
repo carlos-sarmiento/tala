@@ -30,21 +30,36 @@ async def async_setup(hass: HomeAssistant, _config: dict) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: TalaConfigEntry) -> bool:
+    _setup_runtime_data(hass, entry)
+    await entry.runtime_data.coordinator.async_config_entry_first_refresh()
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    entry.async_on_unload(entry.add_update_listener(async_update_listener))
+    return True
+
+
+def _setup_runtime_data(hass: HomeAssistant, entry: TalaConfigEntry) -> None:
+    """Set up the runtime data for a config entry."""
+    options = entry.options or {}
+    url = options.get(CONF_URL) or entry.data[CONF_URL]
+    stats_days = options.get(CONF_STATS_DAYS) or entry.data.get(CONF_STATS_DAYS, DEFAULT_STATS_DAYS)
     client = TalaApiClient(
         async_get_clientsession(hass),
-        entry.data[CONF_URL],
+        url,
         entry.data[CONF_TOKEN],
     )
     coordinator = TalaDataUpdateCoordinator(
         hass,
         entry,
         client,
-        entry.data.get(CONF_STATS_DAYS, DEFAULT_STATS_DAYS),
+        stats_days,
     )
-    await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = TalaRuntimeData(client=client, coordinator=coordinator)
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    return True
+
+
+async def async_update_listener(hass: HomeAssistant, entry: TalaConfigEntry) -> None:
+    """Handle options update."""
+    _setup_runtime_data(hass, entry)
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: TalaConfigEntry) -> bool:

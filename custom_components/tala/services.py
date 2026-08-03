@@ -4,6 +4,7 @@ from datetime import date, time
 from typing import Any
 
 import voluptuous as vol
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
@@ -24,6 +25,19 @@ from .const import (
     SERVICE_SET_TIME,
     SERVICE_SKIP,
 )
+
+
+def _numeric_validator(value: int | float | str) -> str:
+    """Validate that value is numeric and return its string representation."""
+    if isinstance(value, str):
+        try:
+            float(value)
+            return value
+        except ValueError as e:
+            raise vol.Invalid(f"Invalid numeric value: {value}") from e
+    if isinstance(value, (int, float)):
+        return repr(value)
+    raise vol.Invalid(f"Expected numeric value, got {type(value).__name__}")
 
 
 def _base_schema() -> dict[vol.Marker, Any]:
@@ -54,6 +68,11 @@ def _resolve_habit(hass: HomeAssistant, device_id: str) -> tuple[Any, str, dict[
     )
     if config_entry is None or config_entry.domain != DOMAIN:
         raise ServiceValidationError("The selected Tala device is not configured")
+    if (
+        config_entry.state is not ConfigEntryState.LOADED
+        or getattr(config_entry, "runtime_data", None) is None
+    ):
+        raise ServiceValidationError("Tala is not currently available")
     coordinator = config_entry.runtime_data.coordinator
     habit_id = identifier[1]
     habit = coordinator.habit(habit_id)
@@ -98,7 +117,7 @@ async def _handle_action(hass: HomeAssistant, call: ServiceCall) -> None:
     elif call.service == SERVICE_SET_SELECTION:
         if habit["type"] != "select":
             raise ServiceValidationError("Set selection can only target a Select habit")
-        labels = [label.strip() for label in call.data[ATTR_SELECTIONS].split(",") if label.strip()]
+        labels = call.data[ATTR_SELECTIONS]
         if not labels:
             raise ServiceValidationError("Provide at least one selection label")
         options = {option["label"].casefold(): option["id"] for option in habit["select_options"]}
@@ -123,11 +142,11 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     schemas = {
         SERVICE_MARK_DONE: vol.Schema(_base_schema()),
         SERVICE_SET_NUMERIC: vol.Schema(
-            {**_base_schema(), vol.Required(ATTR_VALUE): vol.Coerce(float)}
+            {**_base_schema(), vol.Required(ATTR_VALUE): vol.All(vol.Any(int, float, str), _numeric_validator)}
         ),
         SERVICE_SET_TIME: vol.Schema({**_base_schema(), vol.Required(ATTR_VALUE): cv.time}),
         SERVICE_SET_SELECTION: vol.Schema(
-            {**_base_schema(), vol.Required(ATTR_SELECTIONS): cv.string}
+            {**_base_schema(), vol.Required(ATTR_SELECTIONS): vol.All(cv.ensure_list, [cv.string])}
         ),
         SERVICE_SKIP: vol.Schema(_base_schema()),
         SERVICE_CLEAR: vol.Schema(

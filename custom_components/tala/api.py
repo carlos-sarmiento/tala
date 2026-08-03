@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from typing import Any
 from urllib.parse import quote
 
-from aiohttp import ClientError, ClientResponse, ClientSession
+from aiohttp import ClientError, ClientResponse, ClientSession, ClientTimeout
 
 
 class TalaApiError(Exception):
@@ -25,7 +25,7 @@ class TalaApiClient:
 
     async def async_get_snapshot(self, stats_days: int) -> dict[str, Any]:
         return await self._async_request(
-            "GET", f"/api/home-assistant/snapshot?stats_days={stats_days}"
+            "GET", "/api/home-assistant/snapshot", params={"stats_days": stats_days}
         )
 
     async def async_set_entry(
@@ -55,6 +55,7 @@ class TalaApiClient:
                 method,
                 f"{self.base_url}{path}",
                 headers=self._headers,
+                timeout=ClientTimeout(total=10),
                 **kwargs,
             ) as response:
                 return await self._async_handle_response(response)
@@ -62,7 +63,7 @@ class TalaApiClient:
             raise TalaApiError(f"Unable to communicate with Tala: {error}") from error
 
     async def _async_handle_response(self, response: ClientResponse) -> Any:
-        if response.status == 401:
+        if response.status in (401, 403):
             raise TalaAuthenticationError("Tala rejected the API token")
         if response.status >= 400:
             try:

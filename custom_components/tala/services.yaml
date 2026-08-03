@@ -40,6 +40,7 @@ set_selection:
       required: true
       selector:
         text:
+          multiple: true
     date: *date_selector
     note: *note_selector
 skip:

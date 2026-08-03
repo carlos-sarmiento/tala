@@ -6,6 +6,7 @@ DOMAIN: Final = "tala"
 
 CONF_TOKEN: Final = "token"
 CONF_STATS_DAYS: Final = "stats_days"
+CONF_URL: Final = "url"
 
 DEFAULT_STATS_DAYS: Final = 30
 DEFAULT_SCAN_INTERVAL_SECONDS: Final = 60
