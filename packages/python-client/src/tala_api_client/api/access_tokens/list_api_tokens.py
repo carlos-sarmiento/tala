@@ -6,30 +6,20 @@ import httpx
 from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.api_token_read import ApiTokenRead
-from ...models.http_validation_error import HTTPValidationError
-from ...types import UNSET, Response, Unset
+from ...types import Response
 
 
-def _get_kwargs(
-    *,
-    authorization: None | str | Unset = UNSET,
-) -> dict[str, Any]:
-    headers: dict[str, Any] = {}
-    if not isinstance(authorization, Unset):
-        headers["authorization"] = authorization
+def _get_kwargs() -> dict[str, Any]:
 
     _kwargs: dict[str, Any] = {
         "method": "get",
         "url": "/api/access-tokens",
     }
 
-    _kwargs["headers"] = headers
     return _kwargs
 
 
-def _parse_response(
-    *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> HTTPValidationError | list[ApiTokenRead] | None:
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx.Response) -> list[ApiTokenRead] | None:
     if response.status_code == 200:
         response_200 = []
         _response_200 = response.json()
@@ -40,20 +30,13 @@ def _parse_response(
 
         return response_200
 
-    if response.status_code == 422:
-        response_422 = HTTPValidationError.from_dict(response.json())
-
-        return response_422
-
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
     else:
         return None
 
 
-def _build_response(
-    *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[HTTPValidationError | list[ApiTokenRead]]:
+def _build_response(*, client: AuthenticatedClient | Client, response: httpx.Response) -> Response[list[ApiTokenRead]]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -65,24 +48,18 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
-    authorization: None | str | Unset = UNSET,
-) -> Response[HTTPValidationError | list[ApiTokenRead]]:
+) -> Response[list[ApiTokenRead]]:
     """List Api Tokens
-
-    Args:
-        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[HTTPValidationError | list[ApiTokenRead]]
+        Response[list[ApiTokenRead]]
     """
 
-    kwargs = _get_kwargs(
-        authorization=authorization,
-    )
+    kwargs = _get_kwargs()
 
     response = client.get_httpx_client().request(
         **kwargs,
@@ -94,48 +71,37 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
-    authorization: None | str | Unset = UNSET,
-) -> HTTPValidationError | list[ApiTokenRead] | None:
+) -> list[ApiTokenRead] | None:
     """List Api Tokens
-
-    Args:
-        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        HTTPValidationError | list[ApiTokenRead]
+        list[ApiTokenRead]
     """
 
     return sync_detailed(
         client=client,
-        authorization=authorization,
     ).parsed
 
 
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
-    authorization: None | str | Unset = UNSET,
-) -> Response[HTTPValidationError | list[ApiTokenRead]]:
+) -> Response[list[ApiTokenRead]]:
     """List Api Tokens
-
-    Args:
-        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[HTTPValidationError | list[ApiTokenRead]]
+        Response[list[ApiTokenRead]]
     """
 
-    kwargs = _get_kwargs(
-        authorization=authorization,
-    )
+    kwargs = _get_kwargs()
 
     response = await client.get_async_httpx_client().request(**kwargs)
 
@@ -145,24 +111,19 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
-    authorization: None | str | Unset = UNSET,
-) -> HTTPValidationError | list[ApiTokenRead] | None:
+) -> list[ApiTokenRead] | None:
     """List Api Tokens
-
-    Args:
-        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        HTTPValidationError | list[ApiTokenRead]
+        list[ApiTokenRead]
     """
 
     return (
         await asyncio_detailed(
             client=client,
-            authorization=authorization,
         )
     ).parsed

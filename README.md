@@ -37,15 +37,23 @@ not inflate the daily logging route.
 ## Local setup
 
 ```bash
-cp .env.example .env
+cp config.example.yaml config.yaml
 bun install
 bun run db:upgrade
 bun run db:seed
 bun run dev
 ```
 
+Configuration lives in `config.yaml`, located by the `TALA_CONFIG`
+environment variable (default `./config.yaml`). The dev scripts point the API
+at the repository-root `config.yaml`. Its defaults trust the loopback
+interface, so the local browser is authenticated by the trusted-proxy path
+with no token; replace `auth.mcp_bearer_token` before exposing anything.
+
 The web client runs on `http://localhost:5173`; the API runs on
-`http://localhost:8000`. Replace every placeholder token in `.env` before starting.
+`http://localhost:8000`. The web build reads `VITE_API_BASE_URL` (a build-time
+Vite variable, not application config); copy `apps/web/.env.example` to
+`apps/web/.env` to override it for local development.
 
 `db:upgrade` creates the schema only — it leaves the database empty apart
 from the single default profile the API needs to start. The deterministic
@@ -95,17 +103,24 @@ bunx playwright install chromium
 
 ## Security boundary
 
-Every authenticated HTTP client uses the standard `Authorization: Bearer ...` header. A trusted
-access proxy injects an internal proxy credential for browser requests after authenticating the
-human. Named bearer tokens created in Tala Settings access the full REST API and can be revoked
-independently. MCP keeps a separate restricted bearer credential.
+Tala authenticates requests two ways, with no auth kill-switch:
 
-The browser bundle contains no authentication secret. Production must place Tala behind the
-trusted access proxy and keep the API service off the public network.
+- **Trusted proxy.** A request that arrives from a configured proxy network
+  with the expected Host is authenticated without a token. Tala trusts the true
+  socket peer address (it does not honor `X-Forwarded-For`) plus the Host
+  header, both set in `auth.trusted_proxies`. The access proxy authenticates
+  the human, then forwards; the browser bundle carries no secret.
+- **Managed API tokens.** Direct REST clients that do not match a trusted proxy
+  send a named bearer token created in Tala Settings. These reach the full REST
+  surface and can be revoked independently. Managing tokens is reserved for the
+  trusted proxy (the web UI).
+
+MCP keeps its own dedicated bearer token, which trusted-proxy requests never
+satisfy. Bearer auth is modeled as an OpenAPI `HTTPBearer` security scheme.
 
 Operational guides:
 
-- [Safe deployment and access-proxy contract](docs/deployment.md)
+- [Safe deployment and trusted-proxy contract](docs/deployment.md)
 - [SQLite to PostgreSQL migration](docs/sqlite-to-postgresql.md)
 
 Public API documentation for the active test deployment is available at
@@ -114,8 +129,9 @@ Public API documentation for the active test deployment is available at
 
 The active test deployment for `tala.example.com` is defined in `deploy/`.
 It uses a single container serving the API, MCP, and web client, a persistent
-`tala-data` volume, routing-only Traefik Docker labels, and an explicit
-deployment flag that disables application auth in this test environment.
+`tala-data` volume that also carries `config.yaml`, and routing-only Traefik
+Docker labels; the deployment config trusts the Traefik network and public
+host.
 
 ## Repository layout
 

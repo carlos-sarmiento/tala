@@ -24,25 +24,34 @@ tala-api-client = { index = "oripoto" }
 
 ## Basic use
 
+Direct REST clients authenticate with a managed API token. Create a named token
+in Tala Settings and pass it to `AuthenticatedClient`; the token is sent as the
+`Authorization: Bearer ...` header described by the OpenAPI `HTTPBearer`
+security scheme:
+
 ```python
-from tala_api_client import Client
+from tala_api_client import AuthenticatedClient
 from tala_api_client.api.account import get_context
 from tala_api_client.api.habits import list_habits
 
-client = Client(base_url="https://tala.example.com")
+client = AuthenticatedClient(
+    base_url="https://tala.example.com",
+    token="tala_your-token",
+    raise_on_unexpected_status=True,
+)
 context = get_context.sync(client=client)
 habits = list_habits.sync(client=client)
 ```
 
-For a secured Tala deployment, create a named token in Tala Settings and configure it as a shared
-bearer header:
+Use the unauthenticated `Client` only when Tala's trusted access proxy
+authenticates the caller by network and Host (for example, a script running
+inside the trusted network); such requests carry no token:
 
 ```python
-client = Client(
-    base_url="https://tala.example.com",
-    headers={"Authorization": "Bearer tala_your-token"},
-    raise_on_unexpected_status=True,
-)
+from tala_api_client import Client
+
+client = Client(base_url="https://tala.example.com")
+context = get_context.sync(client=client)
 ```
 
 Every generated operation exposes:

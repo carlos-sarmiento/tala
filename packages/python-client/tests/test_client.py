@@ -4,7 +4,7 @@ import importlib.util
 
 import httpx
 
-from tala_api_client import Client
+from tala_api_client import AuthenticatedClient, Client
 from tala_api_client.api.account import get_context
 from tala_api_client.api.habits import list_habits
 from tala_api_client.contract import OPENAPI_SHA256
@@ -12,9 +12,11 @@ from tala_api_client.models.context_read import ContextRead
 from tala_api_client.models.habit_read import HabitRead
 
 
-def test_generated_client_parses_context_and_shared_headers() -> None:
+def test_authenticated_client_sends_bearer_token() -> None:
+    # A managed API token is now first-class: AuthenticatedClient adds the bearer
+    # header modeled by the HTTPBearer security scheme.
     def handler(request: httpx.Request) -> httpx.Response:
-        assert request.headers["Authorization"] == "Bearer test-token"
+        assert request.headers["Authorization"] == "Bearer tala_test-token"
         assert request.url.path == "/api/context"
         return httpx.Response(
             200,
@@ -31,9 +33,9 @@ def test_generated_client_parses_context_and_shared_headers() -> None:
             },
         )
 
-    client = Client(
+    client = AuthenticatedClient(
         base_url="https://tala.example.com",
-        headers={"Authorization": "Bearer test-token"},
+        token="tala_test-token",
         httpx_args={"transport": httpx.MockTransport(handler)},
     )
     result = get_context.sync(client=client)

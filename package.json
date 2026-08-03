@@ -5,10 +5,10 @@
   "workspaces": ["apps/web"],
   "scripts": {
     "dev": "bun run --parallel dev:api dev:web",
-    "dev:api": "cd apps/api && uv run uvicorn tala_api.main:app --reload --host 0.0.0.0 --port 8000",
+    "dev:api": "cd apps/api && TALA_CONFIG=${TALA_CONFIG:-../../config.yaml} uv run uvicorn tala_api.main:app --reload --host 0.0.0.0 --port 8000",
     "dev:web": "bun --cwd apps/web dev",
-    "db:upgrade": "cd apps/api && uv run alembic upgrade head",
-    "db:seed": "cd apps/api && uv run tala-seed",
+    "db:upgrade": "cd apps/api && TALA_CONFIG=${TALA_CONFIG:-../../config.yaml} uv run alembic upgrade head",
+    "db:seed": "cd apps/api && TALA_CONFIG=${TALA_CONFIG:-../../config.yaml} uv run tala-seed",
     "test": "bun run test:api && bun run test:web && bun run client:test && bun run test:home-assistant",
     "test:api": "cd apps/api && uv run pytest",
     "test:web": "bun --cwd apps/web test",

@@ -8,18 +8,14 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.entries_read import EntriesRead
 from ...models.http_validation_error import HTTPValidationError
-from ...types import UNSET, Response, Unset
+from ...types import UNSET, Response
 
 
 def _get_kwargs(
     *,
     from_: datetime.date,
     to: datetime.date,
-    authorization: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
-    headers: dict[str, Any] = {}
-    if not isinstance(authorization, Unset):
-        headers["authorization"] = authorization
 
     params: dict[str, Any] = {}
 
@@ -37,7 +33,6 @@ def _get_kwargs(
         "params": params,
     }
 
-    _kwargs["headers"] = headers
     return _kwargs
 
 
@@ -73,17 +68,15 @@ def _build_response(
 
 def sync_detailed(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     from_: datetime.date,
     to: datetime.date,
-    authorization: None | str | Unset = UNSET,
 ) -> Response[EntriesRead | HTTPValidationError]:
     """Entries
 
     Args:
         from_ (datetime.date):
         to (datetime.date):
-        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -96,7 +89,6 @@ def sync_detailed(
     kwargs = _get_kwargs(
         from_=from_,
         to=to,
-        authorization=authorization,
     )
 
     response = client.get_httpx_client().request(
@@ -108,17 +100,15 @@ def sync_detailed(
 
 def sync(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     from_: datetime.date,
     to: datetime.date,
-    authorization: None | str | Unset = UNSET,
 ) -> EntriesRead | HTTPValidationError | None:
     """Entries
 
     Args:
         from_ (datetime.date):
         to (datetime.date):
-        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -132,23 +122,20 @@ def sync(
         client=client,
         from_=from_,
         to=to,
-        authorization=authorization,
     ).parsed
 
 
 async def asyncio_detailed(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     from_: datetime.date,
     to: datetime.date,
-    authorization: None | str | Unset = UNSET,
 ) -> Response[EntriesRead | HTTPValidationError]:
     """Entries
 
     Args:
         from_ (datetime.date):
         to (datetime.date):
-        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -161,7 +148,6 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         from_=from_,
         to=to,
-        authorization=authorization,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -171,17 +157,15 @@ async def asyncio_detailed(
 
 async def asyncio(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     from_: datetime.date,
     to: datetime.date,
-    authorization: None | str | Unset = UNSET,
 ) -> EntriesRead | HTTPValidationError | None:
     """Entries
 
     Args:
         from_ (datetime.date):
         to (datetime.date):
-        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -196,6 +180,5 @@ async def asyncio(
             client=client,
             from_=from_,
             to=to,
-            authorization=authorization,
         )
     ).parsed

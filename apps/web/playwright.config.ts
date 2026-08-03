@@ -1,8 +1,29 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const proxyToken = "playwright-proxy-token-0123456789";
 const mcpToken = "playwright-mcp-token-0123456789";
-const databasePath = `/tmp/tala-playwright-${Date.now()}.db`;
+const stamp = Date.now();
+const databasePath = `/tmp/tala-playwright-${stamp}.db`;
+const configPath = `/tmp/tala-playwright-${stamp}.yaml`;
+
+// The e2e suite runs with authentication ON. Trusting the loopback interface +
+// local Host lets the browser (and Playwright) authenticate through the same
+// trusted-proxy path production uses — no auth kill-switch. TALA_CONFIG points
+// the API at this generated file.
+const apiConfig = [
+  `database_url: "sqlite:///${databasePath}"`,
+  `cors_origins: ["http://127.0.0.1:5173"]`,
+  `profile_timezone: "America/Chicago"`,
+  `static_dir: null`,
+  `auth:`,
+  `  mcp_bearer_token: "${mcpToken}"`,
+  `  trusted_proxies:`,
+  `    - networks: ["127.0.0.1/32", "::1/128"]`,
+  `      hosts: ["127.0.0.1", "localhost"]`,
+  ``,
+].join("\n");
+// A single-quoted heredoc writes the YAML verbatim (no shell interpolation of
+// its quotes or colons), avoiding Node-only encoders in this config file.
+const writeConfig = `cat > ${configPath} <<'YAML'\n${apiConfig}YAML\n`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -32,15 +53,11 @@ export default defineConfig({
   webServer: [
     {
       command:
-        `env TALA_DATABASE_URL=sqlite:///${databasePath} ` +
-        `TALA_DISABLE_AUTH=true ` +
-        `TALA_PROXY_BEARER_TOKEN=${proxyToken} ` +
-        `TALA_MCP_BEARER_TOKEN=${mcpToken} ` +
-        `TALA_CORS_ORIGINS='["http://127.0.0.1:5173"]' ` +
-        `TALA_PROFILE_TIMEZONE=America/Chicago ` +
-        `sh -c 'cd ../api && uv run alembic upgrade head && ` +
+        `${writeConfig}` +
+        `export TALA_CONFIG=${configPath} && ` +
+        `cd ../api && uv run alembic upgrade head && ` +
         `uv run tala-seed && ` +
-        `uv run uvicorn tala_api.main:app --host 127.0.0.1 --port 8000'`,
+        `uv run uvicorn tala_api.main:app --host 127.0.0.1 --port 8000`,
       url: "http://127.0.0.1:8000/health",
       reuseExistingServer: false,
       timeout: 120_000,

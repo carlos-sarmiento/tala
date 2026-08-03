@@ -1,0 +1,34 @@
+# Production Tala configuration example.
+#
+# Copy to deploy/config.production.yaml (gitignored) and edit. deploy.sh bind-mounts
+# it read-only into the container at /var/lib/tala/config.yaml (TALA_CONFIG), so it
+# rides alongside the SQLite database on the tala-data volume.
+
+# SQLite database on the persistent tala-data volume.
+database_url: "sqlite:////var/lib/tala/tala.db"
+
+# The single-container image serves the browser bundle same-origin, so CORS only
+# needs the public host.
+cors_origins:
+  - "https://tala.example.com"
+
+# The image copies the built web bundle here.
+static_dir: "/app/static"
+
+auth:
+  # Long random token for the MCP transport, rotated independently of everything else.
+  mcp_bearer_token: "replace-with-a-long-random-mcp-token"
+
+  # Trust the Traefik access proxy. A request is authenticated without a bearer
+  # token only when its socket peer address is inside the Docker bridge network
+  # AND its Host header is the public name Traefik forwards.
+  #
+  # Set `networks` to the CIDR of the Docker network Traefik shares with this
+  # container (inspect it with: docker network inspect <network> -f
+  # '{{range .IPAM.Config}}{{.Subnet}}{{end}}'). The default bridge pool is under
+  # 172.16.0.0/12; pin the exact /16 your compose/network assigns.
+  trusted_proxies:
+    - networks:
+        - "192.0.2.0/24"
+      hosts:
+        - "tala.example.com"

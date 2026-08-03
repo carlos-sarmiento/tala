@@ -30,6 +30,7 @@ from .services import (
     set_entry,
     today_for_profile,
 )
+from .version import APP_VERSION
 
 
 # MCP advertises additionalProperties: false; these strict variants enforce it at the
@@ -255,7 +256,7 @@ def mcp_request(message: dict[str, Any], session: Session = Depends(get_session)
             result: Any = {
                 "protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {"tools": {"listChanged": False}},
-                "serverInfo": {"name": "tala", "version": "1.0.0"},
+                "serverInfo": {"name": "tala", "version": APP_VERSION},
             }
         elif method == "ping":
             result = {}

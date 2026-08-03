@@ -15,12 +15,13 @@ from .home_assistant import router as home_assistant_router
 from .mcp import router as mcp_router
 from .routes import router as api_router
 from .static import SpaStaticFiles
+from .version import APP_VERSION
 
 logger = logging.getLogger("tala.error")
 settings = get_settings()
 app = FastAPI(
     title="Tala API",
-    version="1.0.0",
+    version=APP_VERSION,
     docs_url="/api/docs",
     redoc_url="/api/redoc",
     openapi_url="/api/openapi.json",

@@ -25,25 +25,30 @@ Then run `uv add tala-api-client`.
 
 ## Use
 
+Direct REST clients authenticate with a managed API token. Create a named token
+in Tala Settings and pass it to `AuthenticatedClient`, which sends the
+`Authorization: Bearer ...` header described by the OpenAPI `HTTPBearer`
+security scheme:
+
 ```python
-from tala_api_client import Client
+from tala_api_client import AuthenticatedClient
 from tala_api_client.api.account import get_context
 from tala_api_client.api.habits import list_habits
 
-client = Client(base_url="https://tala.example.com")
+client = AuthenticatedClient(base_url="https://tala.example.com", token="tala_your-token")
 
 context = get_context.sync(client=client)
 habits = list_habits.sync(client=client)
 ```
 
-For a secured deployment, create a named token in Tala Settings and configure the bearer header
-once:
+Use the plain `Client` (no token) only when Tala's trusted access proxy
+authenticates the caller by network and Host:
 
 ```python
-client = Client(
-    base_url="https://tala.example.com",
-    headers={"Authorization": "Bearer tala_your-token"},
-)
+from tala_api_client import Client
+
+client = Client(base_url="https://tala.example.com")
+context = get_context.sync(client=client)
 ```
 
 Every operation provides `sync`, `sync_detailed`, `asyncio`, and `asyncio_detailed` functions.

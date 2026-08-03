@@ -10,18 +10,15 @@ from ...client import AuthenticatedClient, Client
 from ...models.http_validation_error import HTTPValidationError
 from ...models.section_patch import SectionPatch
 from ...models.section_read import SectionRead
-from ...types import UNSET, Response, Unset
+from ...types import Response
 
 
 def _get_kwargs(
     section_id: UUID,
     *,
     body: SectionPatch,
-    authorization: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
-    if not isinstance(authorization, Unset):
-        headers["authorization"] = authorization
 
     _kwargs: dict[str, Any] = {
         "method": "patch",
@@ -71,15 +68,13 @@ def _build_response(
 def sync_detailed(
     section_id: UUID,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     body: SectionPatch,
-    authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | SectionRead]:
     """Sections Patch
 
     Args:
         section_id (UUID):
-        authorization (None | str | Unset):
         body (SectionPatch):
 
     Raises:
@@ -93,7 +88,6 @@ def sync_detailed(
     kwargs = _get_kwargs(
         section_id=section_id,
         body=body,
-        authorization=authorization,
     )
 
     response = client.get_httpx_client().request(
@@ -106,15 +100,13 @@ def sync_detailed(
 def sync(
     section_id: UUID,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     body: SectionPatch,
-    authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | SectionRead | None:
     """Sections Patch
 
     Args:
         section_id (UUID):
-        authorization (None | str | Unset):
         body (SectionPatch):
 
     Raises:
@@ -129,22 +121,19 @@ def sync(
         section_id=section_id,
         client=client,
         body=body,
-        authorization=authorization,
     ).parsed
 
 
 async def asyncio_detailed(
     section_id: UUID,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     body: SectionPatch,
-    authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | SectionRead]:
     """Sections Patch
 
     Args:
         section_id (UUID):
-        authorization (None | str | Unset):
         body (SectionPatch):
 
     Raises:
@@ -158,7 +147,6 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         section_id=section_id,
         body=body,
-        authorization=authorization,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -169,15 +157,13 @@ async def asyncio_detailed(
 async def asyncio(
     section_id: UUID,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     body: SectionPatch,
-    authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | SectionRead | None:
     """Sections Patch
 
     Args:
         section_id (UUID):
-        authorization (None | str | Unset):
         body (SectionPatch):
 
     Raises:
@@ -193,6 +179,5 @@ async def asyncio(
             section_id=section_id,
             client=client,
             body=body,
-            authorization=authorization,
         )
     ).parsed

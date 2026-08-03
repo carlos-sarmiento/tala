@@ -13,11 +13,7 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     *,
     include_archived: bool | Unset = False,
-    authorization: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
-    headers: dict[str, Any] = {}
-    if not isinstance(authorization, Unset):
-        headers["authorization"] = authorization
 
     params: dict[str, Any] = {}
 
@@ -31,7 +27,6 @@ def _get_kwargs(
         "params": params,
     }
 
-    _kwargs["headers"] = headers
     return _kwargs
 
 
@@ -72,15 +67,13 @@ def _build_response(
 
 def sync_detailed(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     include_archived: bool | Unset = False,
-    authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | list[HabitRead]]:
     """Habits
 
     Args:
         include_archived (bool | Unset):  Default: False.
-        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -92,7 +85,6 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         include_archived=include_archived,
-        authorization=authorization,
     )
 
     response = client.get_httpx_client().request(
@@ -104,15 +96,13 @@ def sync_detailed(
 
 def sync(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     include_archived: bool | Unset = False,
-    authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | list[HabitRead] | None:
     """Habits
 
     Args:
         include_archived (bool | Unset):  Default: False.
-        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -125,21 +115,18 @@ def sync(
     return sync_detailed(
         client=client,
         include_archived=include_archived,
-        authorization=authorization,
     ).parsed
 
 
 async def asyncio_detailed(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     include_archived: bool | Unset = False,
-    authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | list[HabitRead]]:
     """Habits
 
     Args:
         include_archived (bool | Unset):  Default: False.
-        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -151,7 +138,6 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         include_archived=include_archived,
-        authorization=authorization,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -161,15 +147,13 @@ async def asyncio_detailed(
 
 async def asyncio(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     include_archived: bool | Unset = False,
-    authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | list[HabitRead] | None:
     """Habits
 
     Args:
         include_archived (bool | Unset):  Default: False.
-        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -183,6 +167,5 @@ async def asyncio(
         await asyncio_detailed(
             client=client,
             include_archived=include_archived,
-            authorization=authorization,
         )
     ).parsed

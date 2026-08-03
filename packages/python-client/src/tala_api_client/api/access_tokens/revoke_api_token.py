@@ -8,17 +8,12 @@ import httpx
 from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.http_validation_error import HTTPValidationError
-from ...types import UNSET, Response, Unset
+from ...types import Response
 
 
 def _get_kwargs(
     token_id: UUID,
-    *,
-    authorization: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
-    headers: dict[str, Any] = {}
-    if not isinstance(authorization, Unset):
-        headers["authorization"] = authorization
 
     _kwargs: dict[str, Any] = {
         "method": "delete",
@@ -27,7 +22,6 @@ def _get_kwargs(
         ),
     }
 
-    _kwargs["headers"] = headers
     return _kwargs
 
 
@@ -64,13 +58,11 @@ def sync_detailed(
     token_id: UUID,
     *,
     client: AuthenticatedClient | Client,
-    authorization: None | str | Unset = UNSET,
 ) -> Response[Any | HTTPValidationError]:
     """Revoke Api Token
 
     Args:
         token_id (UUID):
-        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -82,7 +74,6 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         token_id=token_id,
-        authorization=authorization,
     )
 
     response = client.get_httpx_client().request(
@@ -96,13 +87,11 @@ def sync(
     token_id: UUID,
     *,
     client: AuthenticatedClient | Client,
-    authorization: None | str | Unset = UNSET,
 ) -> Any | HTTPValidationError | None:
     """Revoke Api Token
 
     Args:
         token_id (UUID):
-        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -115,7 +104,6 @@ def sync(
     return sync_detailed(
         token_id=token_id,
         client=client,
-        authorization=authorization,
     ).parsed
 
 
@@ -123,13 +111,11 @@ async def asyncio_detailed(
     token_id: UUID,
     *,
     client: AuthenticatedClient | Client,
-    authorization: None | str | Unset = UNSET,
 ) -> Response[Any | HTTPValidationError]:
     """Revoke Api Token
 
     Args:
         token_id (UUID):
-        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -141,7 +127,6 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         token_id=token_id,
-        authorization=authorization,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -153,13 +138,11 @@ async def asyncio(
     token_id: UUID,
     *,
     client: AuthenticatedClient | Client,
-    authorization: None | str | Unset = UNSET,
 ) -> Any | HTTPValidationError | None:
     """Revoke Api Token
 
     Args:
         token_id (UUID):
-        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -173,6 +156,5 @@ async def asyncio(
         await asyncio_detailed(
             token_id=token_id,
             client=client,
-            authorization=authorization,
         )
     ).parsed

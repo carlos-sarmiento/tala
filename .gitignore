@@ -19,3 +19,7 @@ test-results/
 *.db-shm
 *.db-wal
 
+
+# Local Tala configuration (copy of config.example.yaml)
+/config.yaml
+deploy/config.production.yaml

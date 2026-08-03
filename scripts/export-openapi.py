@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -18,11 +17,18 @@ def main() -> None:
     repository_root = Path(__file__).resolve().parents[1]
     sys.path.insert(0, str(repository_root / "apps" / "api" / "src"))
 
-    os.environ.setdefault("TALA_DATABASE_URL", "sqlite:///:memory:")
-    os.environ.setdefault("TALA_PROXY_BEARER_TOKEN", "openapi-proxy-token-0123456789")
-    os.environ.setdefault("TALA_MCP_BEARER_TOKEN", "openapi-mcp-token-0123456789")
-    os.environ.setdefault("TALA_CORS_ORIGINS", "[]")
-    os.environ.setdefault("TALA_PROFILE_TIMEZONE", "UTC")
+    # Build the schema against explicit settings so the export never depends on a
+    # config.yaml being present on disk.
+    from tala_api import config
+
+    config.use_settings(
+        config.Settings(
+            database_url="sqlite:///:memory:",
+            cors_origins=[],
+            static_dir=None,
+            auth=config.AuthSettings(mcp_bearer_token="openapi-mcp-token-0123456789"),
+        )
+    )
 
     from tala_api.main import app
 

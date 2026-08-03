@@ -1,12 +1,16 @@
 [project]
 name = "tala-api"
-version = "0.1.0"
+# Placeholder only. The real version is stamped into the image at build time
+# (Dockerfile ARG TALA_VERSION -> ENV TALA_APP_VERSION); the app reports "dev"
+# outside a stamped build.
+version = "0.0.0"
 description = "Server-backed Tala API"
 requires-python = ">=3.12"
 dependencies = [
   "alembic>=1.16.5",
   "fastapi>=0.116.1",
   "pydantic-settings>=2.10.1",
+  "pyyaml>=6.0.2",
   "sqlalchemy>=2.0.43",
   "uvicorn[standard]>=0.35.0",
 ]

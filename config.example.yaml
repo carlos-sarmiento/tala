@@ -1,0 +1,42 @@
+# Tala configuration.
+#
+# Copy this file to config.yaml (`cp config.example.yaml config.yaml`) and edit
+# it. Tala locates the file through the TALA_CONFIG environment variable, which
+# defaults to ./config.yaml relative to the working directory.
+#
+# The values below are development defaults: they trust the local browser and
+# Playwright through the loopback interface, so no bearer token is needed while
+# developing. Harden every value before serving real data (see docs/deployment.md).
+
+# SQLAlchemy database URL. SQLite is the supported engine.
+database_url: "sqlite:///./tala.db"
+
+# Browser origins allowed to call the API cross-origin. In the single-container
+# production image the browser is same-origin, so this mainly matters for the
+# split dev server (Vite on :5173 calling the API on :8000).
+cors_origins:
+  - "http://localhost:5173"
+
+# Directory of the built web bundle for the API to serve. Leave null in
+# development (the Vite dev server serves the client). In the container image set
+# this to /app/static.
+static_dir: null
+
+auth:
+  # Dedicated bearer token for the MCP transport. Trusted-proxy requests never
+  # satisfy this — MCP always requires its own token. Use a long random value.
+  mcp_bearer_token: "replace-with-a-separate-long-random-mcp-token"
+
+  # Trusted access proxies. A request is authenticated without a bearer token
+  # when BOTH hold for the same entry:
+  #   * the direct socket peer address is inside one of `networks`, and
+  #   * the request Host header matches one of `hosts`.
+  # Direct REST clients that do not match a trusted proxy authenticate with a
+  # managed API token created in Tala Settings instead.
+  trusted_proxies:
+    - networks:
+        - "127.0.0.1/32"
+        - "::1/128"
+      hosts:
+        - "localhost"
+        - "127.0.0.1"

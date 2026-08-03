@@ -8,17 +8,14 @@ from ...client import AuthenticatedClient, Client
 from ...models.api_token_create import ApiTokenCreate
 from ...models.api_token_created import ApiTokenCreated
 from ...models.http_validation_error import HTTPValidationError
-from ...types import UNSET, Response, Unset
+from ...types import Response
 
 
 def _get_kwargs(
     *,
     body: ApiTokenCreate,
-    authorization: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
-    if not isinstance(authorization, Unset):
-        headers["authorization"] = authorization
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -67,12 +64,10 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: ApiTokenCreate,
-    authorization: None | str | Unset = UNSET,
 ) -> Response[ApiTokenCreated | HTTPValidationError]:
     """Create Api Token
 
     Args:
-        authorization (None | str | Unset):
         body (ApiTokenCreate):
 
     Raises:
@@ -85,7 +80,6 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         body=body,
-        authorization=authorization,
     )
 
     response = client.get_httpx_client().request(
@@ -99,12 +93,10 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     body: ApiTokenCreate,
-    authorization: None | str | Unset = UNSET,
 ) -> ApiTokenCreated | HTTPValidationError | None:
     """Create Api Token
 
     Args:
-        authorization (None | str | Unset):
         body (ApiTokenCreate):
 
     Raises:
@@ -118,7 +110,6 @@ def sync(
     return sync_detailed(
         client=client,
         body=body,
-        authorization=authorization,
     ).parsed
 
 
@@ -126,12 +117,10 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: ApiTokenCreate,
-    authorization: None | str | Unset = UNSET,
 ) -> Response[ApiTokenCreated | HTTPValidationError]:
     """Create Api Token
 
     Args:
-        authorization (None | str | Unset):
         body (ApiTokenCreate):
 
     Raises:
@@ -144,7 +133,6 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         body=body,
-        authorization=authorization,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -156,12 +144,10 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     body: ApiTokenCreate,
-    authorization: None | str | Unset = UNSET,
 ) -> ApiTokenCreated | HTTPValidationError | None:
     """Create Api Token
 
     Args:
-        authorization (None | str | Unset):
         body (ApiTokenCreate):
 
     Raises:
@@ -176,6 +162,5 @@ async def asyncio(
         await asyncio_detailed(
             client=client,
             body=body,
-            authorization=authorization,
         )
     ).parsed

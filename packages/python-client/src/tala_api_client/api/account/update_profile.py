@@ -8,17 +8,14 @@ from ...client import AuthenticatedClient, Client
 from ...models.http_validation_error import HTTPValidationError
 from ...models.profile_patch import ProfilePatch
 from ...models.profile_read import ProfileRead
-from ...types import UNSET, Response, Unset
+from ...types import Response
 
 
 def _get_kwargs(
     *,
     body: ProfilePatch,
-    authorization: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
-    if not isinstance(authorization, Unset):
-        headers["authorization"] = authorization
 
     _kwargs: dict[str, Any] = {
         "method": "patch",
@@ -65,14 +62,12 @@ def _build_response(
 
 def sync_detailed(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     body: ProfilePatch,
-    authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | ProfileRead]:
     """Profile Patch
 
     Args:
-        authorization (None | str | Unset):
         body (ProfilePatch):
 
     Raises:
@@ -85,7 +80,6 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         body=body,
-        authorization=authorization,
     )
 
     response = client.get_httpx_client().request(
@@ -97,14 +91,12 @@ def sync_detailed(
 
 def sync(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     body: ProfilePatch,
-    authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | ProfileRead | None:
     """Profile Patch
 
     Args:
-        authorization (None | str | Unset):
         body (ProfilePatch):
 
     Raises:
@@ -118,20 +110,17 @@ def sync(
     return sync_detailed(
         client=client,
         body=body,
-        authorization=authorization,
     ).parsed
 
 
 async def asyncio_detailed(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     body: ProfilePatch,
-    authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | ProfileRead]:
     """Profile Patch
 
     Args:
-        authorization (None | str | Unset):
         body (ProfilePatch):
 
     Raises:
@@ -144,7 +133,6 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         body=body,
-        authorization=authorization,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -154,14 +142,12 @@ async def asyncio_detailed(
 
 async def asyncio(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     body: ProfilePatch,
-    authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | ProfileRead | None:
     """Profile Patch
 
     Args:
-        authorization (None | str | Unset):
         body (ProfilePatch):
 
     Raises:
@@ -176,6 +162,5 @@ async def asyncio(
         await asyncio_detailed(
             client=client,
             body=body,
-            authorization=authorization,
         )
     ).parsed

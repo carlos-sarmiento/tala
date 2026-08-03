@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 from datetime import UTC, datetime, timedelta
 
-from fastapi import Depends, Header
+from fastapi import Depends, Request, Security
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -12,6 +14,12 @@ from .config import get_settings
 from .database import get_session
 from .errors import ApplicationError
 from .models import ApiToken
+
+# Modeling bearer auth as an HTTPBearer security scheme (rather than a raw
+# Authorization header parameter) gives the OpenAPI document a real
+# components.securitySchemes entry and per-operation security requirements.
+# auto_error=False lets trusted-proxy requests through with no credentials.
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def hash_api_token(token: str) -> str:
@@ -23,42 +31,76 @@ def hash_api_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def bearer_token(authorization: str | None) -> str | None:
-    if authorization is None:
+def _host_without_port(host_header: str) -> str:
+    host = host_header.strip()
+    if host.startswith("["):  # bracketed IPv6 literal, e.g. [::1]:8000
+        return host[1 : host.index("]")] if "]" in host else host
+    if host.count(":") == 1:  # host:port
+        return host.rsplit(":", 1)[0]
+    return host  # bare hostname or bracket-less IPv6 (no port)
+
+
+def is_proxy_authenticated(request: Request) -> bool:
+    """True when the request arrives through a configured trusted access proxy.
+
+    Both conditions must hold for the same trusted-proxy entry: the direct socket
+    peer address falls inside one of its networks, and the request Host matches
+    one of its hosts. The peer address comes straight from the socket — the app
+    deliberately does not honor X-Forwarded-For, so this signal cannot be spoofed
+    by an upstream header.
+    """
+    client = request.client
+    if client is None:
+        return False
+    try:
+        peer = ipaddress.ip_address(client.host)
+    except ValueError:
+        return False
+    host = _host_without_port(request.headers.get("host", ""))
+    for entry in get_settings().auth.trusted_proxies:
+        if host in entry.hosts and any(peer in network for network in entry.parsed_networks()):
+            return True
+    return False
+
+
+def _bearer(credentials: HTTPAuthorizationCredentials | None) -> str | None:
+    if credentials is None:
         return None
-    scheme, separator, token = authorization.partition(" ")
-    if separator and scheme.lower() == "bearer" and token:
-        return token
-    return None
-
-
-def require_proxy_access(authorization: str | None = Header(default=None)) -> None:
-    settings = get_settings()
-    if settings.disable_auth:
-        return
-    token = bearer_token(authorization)
-    if token is None or not hmac.compare_digest(token, settings.proxy_bearer_token):
-        raise ApplicationError("Proxy bearer token is missing or invalid", "unauthorized", 401)
+    if credentials.scheme.lower() != "bearer" or not credentials.credentials:
+        return None
+    return credentials.credentials
 
 
 def require_api_access(
-    authorization: str | None = Header(default=None),
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Security(bearer_scheme),
     session: Session = Depends(get_session),
 ) -> None:
-    settings = get_settings()
-    if settings.disable_auth:
+    # A request is authorized if it comes through the trusted proxy (the access
+    # proxy already authenticated the human) OR it carries a valid managed token.
+    if is_proxy_authenticated(request):
         return
-    token = bearer_token(authorization)
+    token = _bearer(credentials)
     if token is None:
         raise ApplicationError("API bearer token is missing or invalid", "unauthorized", 401)
-    if hmac.compare_digest(token, settings.proxy_bearer_token):
-        return
-    token_hash = hash_api_token(token)
-    api_token = session.scalar(select(ApiToken).where(ApiToken.token_hash == token_hash))
+    api_token = session.scalar(
+        select(ApiToken).where(ApiToken.token_hash == hash_api_token(token))
+    )
     if api_token is not None:
         _record_token_use(session, api_token)
         return
     raise ApplicationError("API bearer token is missing or invalid", "unauthorized", 401)
+
+
+def require_token_management(request: Request) -> None:
+    # Managing API tokens is reserved for the web UI reaching Tala through the
+    # trusted proxy. Managed tokens cannot mint or revoke other tokens, and direct
+    # callers without proxy trust are refused.
+    if is_proxy_authenticated(request):
+        return
+    raise ApplicationError(
+        "API token management is only available through the trusted proxy", "unauthorized", 401
+    )
 
 
 def _record_token_use(session: Session, api_token: ApiToken) -> None:
@@ -74,10 +116,11 @@ def _record_token_use(session: Session, api_token: ApiToken) -> None:
         session.commit()
 
 
-def require_mcp_access(authorization: str | None = Header(default=None)) -> None:
-    settings = get_settings()
-    if settings.disable_auth:
-        return
-    token = bearer_token(authorization)
-    if token is None or not hmac.compare_digest(token, settings.mcp_bearer_token):
+def require_mcp_access(
+    credentials: HTTPAuthorizationCredentials | None = Security(bearer_scheme),
+) -> None:
+    # MCP keeps its own dedicated bearer token; trusted-proxy requests do not
+    # bypass it.
+    token = _bearer(credentials)
+    if token is None or not hmac.compare_digest(token, get_settings().auth.mcp_bearer_token):
         raise ApplicationError("MCP bearer token is missing or invalid", "unauthorized", 401)

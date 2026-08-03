@@ -12,7 +12,8 @@ migration is scheduled and validated.
    query incompatibilities.
 3. Add PostgreSQL integration coverage before moving real data.
 4. Provision an empty PostgreSQL database and a least-privilege Tala role.
-5. Set `TALA_DATABASE_URL` using the selected SQLAlchemy PostgreSQL driver.
+5. Set `database_url` in `config.yaml` using the selected SQLAlchemy
+   PostgreSQL driver.
 6. Run `bun run db:upgrade` against the empty PostgreSQL database to create the
    schema.
 7. Copy the data directly from SQLite into PostgreSQL with a SQLAlchemy-based

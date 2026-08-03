@@ -11,7 +11,7 @@ from ...client import AuthenticatedClient, Client
 from ...models.entry_read import EntryRead
 from ...models.home_assistant_entry_write import HomeAssistantEntryWrite
 from ...models.http_validation_error import HTTPValidationError
-from ...types import UNSET, Response, Unset
+from ...types import Response
 
 
 def _get_kwargs(
@@ -19,11 +19,8 @@ def _get_kwargs(
     local_date: datetime.date,
     *,
     body: HomeAssistantEntryWrite,
-    authorization: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
-    if not isinstance(authorization, Unset):
-        headers["authorization"] = authorization
 
     _kwargs: dict[str, Any] = {
         "method": "patch",
@@ -75,16 +72,14 @@ def sync_detailed(
     habit_id: UUID,
     local_date: datetime.date,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     body: HomeAssistantEntryWrite,
-    authorization: None | str | Unset = UNSET,
 ) -> Response[EntryRead | HTTPValidationError]:
     """Entry Set
 
     Args:
         habit_id (UUID):
         local_date (datetime.date):
-        authorization (None | str | Unset):
         body (HomeAssistantEntryWrite):
 
     Raises:
@@ -99,7 +94,6 @@ def sync_detailed(
         habit_id=habit_id,
         local_date=local_date,
         body=body,
-        authorization=authorization,
     )
 
     response = client.get_httpx_client().request(
@@ -113,16 +107,14 @@ def sync(
     habit_id: UUID,
     local_date: datetime.date,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     body: HomeAssistantEntryWrite,
-    authorization: None | str | Unset = UNSET,
 ) -> EntryRead | HTTPValidationError | None:
     """Entry Set
 
     Args:
         habit_id (UUID):
         local_date (datetime.date):
-        authorization (None | str | Unset):
         body (HomeAssistantEntryWrite):
 
     Raises:
@@ -138,7 +130,6 @@ def sync(
         local_date=local_date,
         client=client,
         body=body,
-        authorization=authorization,
     ).parsed
 
 
@@ -146,16 +137,14 @@ async def asyncio_detailed(
     habit_id: UUID,
     local_date: datetime.date,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     body: HomeAssistantEntryWrite,
-    authorization: None | str | Unset = UNSET,
 ) -> Response[EntryRead | HTTPValidationError]:
     """Entry Set
 
     Args:
         habit_id (UUID):
         local_date (datetime.date):
-        authorization (None | str | Unset):
         body (HomeAssistantEntryWrite):
 
     Raises:
@@ -170,7 +159,6 @@ async def asyncio_detailed(
         habit_id=habit_id,
         local_date=local_date,
         body=body,
-        authorization=authorization,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -182,16 +170,14 @@ async def asyncio(
     habit_id: UUID,
     local_date: datetime.date,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     body: HomeAssistantEntryWrite,
-    authorization: None | str | Unset = UNSET,
 ) -> EntryRead | HTTPValidationError | None:
     """Entry Set
 
     Args:
         habit_id (UUID):
         local_date (datetime.date):
-        authorization (None | str | Unset):
         body (HomeAssistantEntryWrite):
 
     Raises:
@@ -208,6 +194,5 @@ async def asyncio(
             local_date=local_date,
             client=client,
             body=body,
-            authorization=authorization,
         )
     ).parsed
