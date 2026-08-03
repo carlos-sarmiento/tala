@@ -3,8 +3,6 @@
 Private, web-only habit and personal-metrics tracker. The product and all technical
 identifiers use **Tala**.
 
-The authoritative V1 specification is [the implementation brief](../docs/implementation-brief.md).
-
 ## V1 status
 
 All planned V1 phases are implemented:

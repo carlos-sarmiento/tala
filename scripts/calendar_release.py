@@ -36,7 +36,7 @@ def version_from_tag(tag: str) -> ReleaseVersion:
         raise ValueError(f"Invalid Tala calendar release tag: {tag}")
     release_date, sequence = parsed
     date_version = release_date.strftime("%Y.%m.%d")
-    package_version = date_version if sequence == 0 else f"{date_version}.post{sequence}"
+    package_version = date_version if sequence == 0 else f"{date_version}.{sequence}"
     return ReleaseVersion(
         release_tag=tag,
         package_version=package_version,

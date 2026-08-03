@@ -25,7 +25,7 @@ def test_later_releases_increment_the_highest_sequence() -> None:
     )
 
     assert version.release_tag == "v2026.07.12-4"
-    assert version.package_version == "2026.07.12.post4"
+    assert version.package_version == "2026.07.12.4"
     assert version.sequence == 4
 
 
@@ -33,7 +33,7 @@ def test_existing_suffix_without_base_still_increments() -> None:
     version = select_release_version(date(2026, 7, 12), ["v2026.07.12-1"])
 
     assert version.release_tag == "v2026.07.12-2"
-    assert version.package_version == "2026.07.12.post2"
+    assert version.package_version == "2026.07.12.2"
 
 
 def test_rerun_reuses_calendar_tag_already_pointing_at_commit() -> None:
@@ -44,7 +44,7 @@ def test_rerun_reuses_calendar_tag_already_pointing_at_commit() -> None:
     )
 
     assert version.release_tag == "v2026.07.12-1"
-    assert version.package_version == "2026.07.12.post1"
+    assert version.package_version == "2026.07.12.1"
 
 
 def test_invalid_calendar_tags_are_ignored() -> None:

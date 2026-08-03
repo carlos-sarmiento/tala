@@ -67,14 +67,15 @@ The release invariant is: **every OpenAPI contract change produces a new client 
 6. The workflow selects `vYYYY.MM.DD` for the first release of a Chicago-local day, then
    `vYYYY.MM.DD-1`, `-2`, and so on for later releases that day.
 7. The Python distribution uses the PEP 440 equivalent: `YYYY.MM.DD`, then
-   `YYYY.MM.DD.post1`, `.post2`, and so on.
+   `YYYY.MM.DD.1`, `.2`, and so on.
 8. The workflow builds wheel and sdist artifacts, publishes them to
    `https://upload.pypi.org/legacy/`, and tags the commit.
 
-If a calendar tag already points at the workflow commit, retries reuse it even on a later day.
-Python registries normalize zero-padded release segments, so registry UIs may display
-`2026.7.12.post1` even though the Tala release tag is exactly `v2026.07.12-1`. The workflow uses
-the repository's `PACKAGE_PUSH_TOKEN` secret.
+If a calendar tag already points at the workflow commit, retries reuse it
+even on a later day. Python registries normalize zero-padded release
+segments, so registry UIs may display `2026.7.12.1` even though the Tala
+release tag is exactly `v2026.07.12-1`. The workflow uses the repository's
+`PACKAGE_PUSH_TOKEN` secret.
 
 ## Making an API change
 

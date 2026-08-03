@@ -29,7 +29,14 @@ RUN uv sync --frozen --no-dev
 
 COPY --from=web-build /app/apps/web/dist /app/static
 
+# Create data directory with world-writable permissions for arbitrary-UID compatibility
+# Allows any UID + GID combination to read, write, and execute
+RUN mkdir -p /var/lib/tala && chmod 777 /var/lib/tala
+
 EXPOSE 8000
+
+# Default to a non-root user (arbitrary-UID safe: gid 0 allows any uid to access)
+USER 1000:0
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)" || exit 1
