@@ -42,13 +42,13 @@ def today_for_profile(profile: Profile) -> date:
 
 def patch_profile(session: Session, payload: ProfilePatch) -> Profile:
     profile = get_profile(session)
-    for field, value in payload.model_dump(exclude_unset=True).items():
-        setattr(profile, field, value)
     if payload.timezone is not None:
         try:
             ZoneInfo(payload.timezone)
         except Exception as error:
             raise ApplicationError("Unknown timezone", "invalid_timezone") from error
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(profile, field, value)
     session.commit()
     session.refresh(profile)
     return profile
@@ -162,15 +162,24 @@ def patch_habit(session: Session, habit_id: uuid.UUID, payload: HabitPatch) -> H
 
 
 def reorder_habits(session: Session, payload: HabitReorder) -> list[Habit]:
-    habits_by_id = {habit.id: habit for habit in list_habits(session, include_archived=True)}
+    habits = list_habits(session, include_archived=True)
+    habits_by_id = {habit.id: habit for habit in habits}
+    section_order: dict[uuid.UUID, int] = {
+        section_id: sort_order
+        for section_id, sort_order in session.execute(select(Section.id, Section.sort_order))
+    }
     for item in payload.habits:
         habit = habits_by_id.get(item.id)
         if habit is None:
             raise ApplicationError("Habit not found", "habit_not_found", 404)
+        if item.section_id not in section_order:
+            raise ApplicationError("Section not found", "section_not_found", 404)
         habit.section_id = item.section_id
         habit.sort_order = item.sort_order
     session.commit()
-    return list_habits(session)
+    active = [habit for habit in habits if habit.archived_at is None]
+    active.sort(key=lambda habit: (section_order[habit.section_id], habit.sort_order, habit.name))
+    return active
 
 
 def set_archived(session: Session, habit_id: uuid.UUID, archived: bool) -> Habit:
@@ -199,6 +208,8 @@ def set_entry(
     habit = get_habit(session, habit_id)
     if local_date.weekday() not in habit.active_weekdays:
         raise ApplicationError(f"{habit.name} is excluded on this weekday", "excluded_day", 409)
+    if local_date > today_for_profile(get_profile(session)):
+        raise ApplicationError("Entries cannot be dated in the future", "future_date")
 
     values: dict[str, object | None] = {
         "boolean_state": None,
@@ -207,6 +218,7 @@ def set_entry(
         "note": payload.note,
     }
     selected_options: list[SelectOption] = []
+    note_only = False
     if payload.boolean_state == "skip":
         values["boolean_state"] = "skip"
     elif habit.type == "boolean" and payload.boolean_state == "done":
@@ -237,7 +249,9 @@ def set_entry(
             payload.selected_option_ids,
         )
     ):
-        pass
+        # A note-only write merges: it updates the note but preserves any existing typed
+        # value and selected options (mirrors the Home Assistant note-preserving path).
+        note_only = True
     else:
         raise ApplicationError(
             f"Payload does not match the {habit.type} habit type", "invalid_entry_payload"
@@ -251,11 +265,13 @@ def set_entry(
     if entry is None:
         entry = Entry(habit_id=habit_id, local_date=local_date, **values)
         session.add(entry)
+        entry.selected_options = selected_options
+    elif note_only:
+        entry.note = payload.note
     else:
         for field, value in values.items():
             setattr(entry, field, value)
-        entry.selected_options.clear()
-    entry.selected_options = selected_options
+        entry.selected_options = selected_options
     try:
         session.commit()
     except IntegrityError as error:
@@ -269,16 +285,19 @@ def set_entry(
             raise ApplicationError(
                 "The entry could not be saved", "entry_conflict", 409
             ) from error
-        retry_habit = get_habit(session, habit_id)
-        retry_selected: list[SelectOption] = []
-        if payload.selected_option_ids:
-            valid = {option.id: option for option in retry_habit.select_options}
-            retry_selected = [
-                valid[option_id] for option_id in dict.fromkeys(payload.selected_option_ids)
-            ]
-        for field, value in values.items():
-            setattr(entry, field, value)
-        entry.selected_options = retry_selected
+        if note_only:
+            entry.note = payload.note
+        else:
+            retry_habit = get_habit(session, habit_id)
+            retry_selected: list[SelectOption] = []
+            if payload.selected_option_ids:
+                valid = {option.id: option for option in retry_habit.select_options}
+                retry_selected = [
+                    valid[option_id] for option_id in dict.fromkeys(payload.selected_option_ids)
+                ]
+            for field, value in values.items():
+                setattr(entry, field, value)
+            entry.selected_options = retry_selected
         session.commit()
     session.refresh(entry)
     return (
@@ -394,6 +413,9 @@ def validate_habit_configuration(habit: Habit) -> None:
     numeric_bounds = [band.upper_numeric for band in bands if band.upper_numeric is not None]
     if numeric_bounds != sorted(set(numeric_bounds)):
         raise ApplicationError("Numeric conditional band bounds must increase", "invalid_bands")
+    time_bounds = [band.upper_time for band in bands if band.upper_time is not None]
+    if time_bounds != sorted(set(time_bounds)):
+        raise ApplicationError("Time conditional band bounds must increase", "invalid_bands")
 
 
 def list_charts(session: Session) -> list[ChartConfig]:

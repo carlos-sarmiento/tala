@@ -19,6 +19,7 @@ from .schemas import (
 from .serializers import entry_read, habit_read
 from .services import (
     clear_entry,
+    get_habit,
     get_profile,
     list_entries,
     list_habits,
@@ -84,5 +85,6 @@ def entry_clear(
     local_date: date,
     session: Session = Depends(get_session),
 ) -> Response:
+    get_habit(session, habit_id)
     clear_entry(session, habit_id, local_date)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

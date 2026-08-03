@@ -14,6 +14,11 @@ from .models import ApiToken
 
 
 def hash_api_token(token: str) -> str:
+    # Unsalted SHA-256 (and the plain equality lookup in require_api_access) is safe *only*
+    # because tokens are 256-bit random values (secrets.token_urlsafe(32)): they cannot be
+    # brute-forced and a hash-comparison timing leak cannot be inverted to the token.
+    # Changing the token format to anything lower-entropy or user-chosen requires replacing
+    # this scheme with a salted KDF and a constant-time comparison.
     return hashlib.sha256(token.encode()).hexdigest()
 
 

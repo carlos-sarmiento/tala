@@ -7,6 +7,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .time_values import TimeParseError, parse_time_input
+
 HabitType = Literal["boolean", "numeric", "time", "select"]
 ChartType = Literal["summary", "heatmap", "line", "span"]
 
@@ -199,6 +201,16 @@ class HabitCreate(BaseModel):
         ]
         if numeric_bounds != sorted(set(numeric_bounds)):
             raise ValueError("numeric conditional band bounds must increase")
+        time_bounds = []
+        for band in ordered:
+            if band.upper_time is None:
+                continue
+            try:
+                time_bounds.append(parse_time_input(band.upper_time))
+            except TimeParseError as error:
+                raise ValueError(str(error)) from error
+        if time_bounds != sorted(set(time_bounds)):
+            raise ValueError("time conditional band bounds must increase")
         return self
 
 

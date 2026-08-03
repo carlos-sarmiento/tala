@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
@@ -16,11 +17,22 @@ def date_span(from_date: date, to_date: date) -> list[date]:
     return [from_date + timedelta(days=offset) for offset in range((to_date - from_date).days + 1)]
 
 
-def is_active_day(habit: Habit, day: date) -> bool:
-    created_day = habit.created_at.date()
+def local_date(value: datetime, tz: tzinfo | None) -> date:
+    # created_at/archived_at are stored in UTC; comparing them against a profile-local
+    # day requires converting to the profile timezone first (a UTC .date() can be a day
+    # off at evening boundaries in a non-UTC zone).
+    if tz is None:
+        return value.date()
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    return value.astimezone(tz).date()
+
+
+def is_active_day(habit: Habit, day: date, tz: tzinfo | None = None) -> bool:
+    created_day = local_date(habit.created_at, tz)
     if day < created_day or day.weekday() not in habit.active_weekdays:
         return False
-    return habit.archived_at is None or day <= habit.archived_at.date()
+    return habit.archived_at is None or day <= local_date(habit.archived_at, tz)
 
 
 def is_tracked(entry: Entry | None) -> bool:
@@ -65,11 +77,12 @@ def streaks(
     today: date,
     *,
     goal: bool,
+    tz: tzinfo | None = None,
 ) -> tuple[int, int]:
     run = 0
     best = 0
     for day in days:
-        if not is_active_day(habit, day):
+        if day > today or not is_active_day(habit, day, tz):
             continue
         entry = entries.get(day)
         if entry is not None and entry.boolean_state == "skip":
@@ -83,7 +96,7 @@ def streaks(
 
     current = 0
     for day in reversed(days):
-        if day > today or not is_active_day(habit, day):
+        if day > today or not is_active_day(habit, day, tz):
             continue
         entry = entries.get(day)
         if entry is not None and entry.boolean_state == "skip":
@@ -123,6 +136,7 @@ def compute_habit_stats(
     days: list[date],
     entries: dict[date, Entry],
     today: date,
+    tz: tzinfo | None = None,
 ) -> HabitComputation:
     points: list[DailyPointRead] = []
     tracked_days = 0
@@ -133,19 +147,20 @@ def compute_habit_stats(
     perfect_by_day: dict[date, bool] = {}
 
     for day in days:
-        active = is_active_day(habit, day)
+        active = is_active_day(habit, day, tz)
         entry = entries.get(day)
         skipped = bool(entry and entry.boolean_state == "skip")
         excluded = not active
         tracked = active and is_tracked(entry)
         goal_met = goal_satisfied(habit, entry) if active else None
-        if active and not skipped and day <= today:
+        countable = active and not skipped and day <= today
+        if countable:
             possible_days += 1
             tracked_days += int(tracked)
             if habit.goal_operator:
                 goal_possible += 1
                 goal_days += int(goal_met is True)
-        if entry is not None and entry.numeric_value is not None:
+        if countable and entry is not None and entry.numeric_value is not None:
             numeric_values.append(entry.numeric_value)
         perfect_by_day[day] = bool(active and tracked and (goal_met is not False))
         points.append(
@@ -160,9 +175,12 @@ def compute_habit_stats(
             )
         )
 
-    tracking_current, tracking_best = streaks(habit, days, entries, today, goal=False)
+    tracking_current, tracking_best = streaks(habit, days, entries, today, goal=False, tz=tz)
     has_goal = habit.goal_operator is not None
-    goal_current, goal_best = streaks(habit, days, entries, today, goal=True)
+    if has_goal:
+        goal_current, goal_best = streaks(habit, days, entries, today, goal=True, tz=tz)
+    else:
+        goal_current, goal_best = 0, 0
     average = sum(numeric_values, Decimal(0)) / len(numeric_values) if numeric_values else None
     return HabitComputation(
         read=HabitStatsRead(
@@ -197,6 +215,7 @@ def get_stats(session: Session, from_date: date, to_date: date) -> StatsRead:
         raise ApplicationError("from must be on or before to", "invalid_date_range")
     profile = get_profile(session)
     today = today_for_profile(profile)
+    tz = ZoneInfo(profile.timezone)
     days = date_span(from_date, to_date)
     habits = list_habits(session)
     all_entries = list_entries(session, from_date, to_date)
@@ -205,7 +224,7 @@ def get_stats(session: Session, from_date: date, to_date: date) -> StatsRead:
         grouped.setdefault(entry.habit_id, {})[entry.local_date] = entry
 
     computations = [
-        compute_habit_stats(habit, days, grouped.get(habit.id, {}), today) for habit in habits
+        compute_habit_stats(habit, days, grouped.get(habit.id, {}), today, tz) for habit in habits
     ]
     total_tracked = sum(item.read.tracked_days for item in computations)
     total_possible = sum(item.read.possible_days for item in computations)
@@ -218,13 +237,19 @@ def get_stats(session: Session, from_date: date, to_date: date) -> StatsRead:
     for day in days:
         if day > today:
             continue
-        active_priority = [
-            (habit, item) for habit, item in priority if is_active_day(habit, day)
-        ]
-        if active_priority and all(
-            grouped.get(habit.id, {}).get(day) is not None
-            and item.perfect_by_day.get(day, False)
-            for habit, item in active_priority
+        required = []
+        for habit, item in priority:
+            if not is_active_day(habit, day, tz):
+                continue
+            priority_entry = grouped.get(habit.id, {}).get(day)
+            # A skipped priority habit is a legitimate day off: it is not required
+            # for that day and does not block perfection.
+            if priority_entry is not None and priority_entry.boolean_state == "skip":
+                continue
+            required.append((item, priority_entry))
+        if required and all(
+            priority_entry is not None and item.perfect_by_day.get(day, False)
+            for item, priority_entry in required
         ):
             perfect_days += 1
     best = max((item.read.tracking_best_streak for item in computations), default=0)

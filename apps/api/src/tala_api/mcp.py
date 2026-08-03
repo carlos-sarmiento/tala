@@ -8,7 +8,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends
 from fastapi.encoders import jsonable_encoder
-from pydantic import ValidationError
+from pydantic import ConfigDict, ValidationError
 from sqlalchemy.orm import Session
 
 from .analytics import get_stats
@@ -30,6 +30,24 @@ from .services import (
     set_entry,
     today_for_profile,
 )
+
+
+# MCP advertises additionalProperties: false; these strict variants enforce it at the
+# entry point (unknown/misspelled fields are rejected) without tightening the lenient
+# REST schemas that existing clients rely on.
+class StrictHabitCreate(HabitCreate):
+    model_config = ConfigDict(extra="forbid")
+
+
+class StrictChartCreate(ChartCreate):
+    model_config = ConfigDict(extra="forbid")
+
+
+class StrictEntryWrite(EntryWrite):
+    model_config = ConfigDict(extra="forbid")
+
+
+MAX_RANGE_DAYS = 750
 
 logger = logging.getLogger("tala.mcp.audit")
 # MCP remains an authenticated protocol transport, but it is deliberately not part of
@@ -118,13 +136,13 @@ TOOLS = [
     {
         "name": "create_habit",
         "description": "Create a new habit. This is additive and never edits existing habits.",
-        "inputSchema": HabitCreate.model_json_schema(),
+        "inputSchema": StrictHabitCreate.model_json_schema(),
     },
     tool("list_charts", "List the saved Dashboard charts.", {}),
     {
         "name": "create_chart",
         "description": "Create a saved Dashboard chart.",
-        "inputSchema": ChartCreate.model_json_schema(),
+        "inputSchema": StrictChartCreate.model_json_schema(),
     },
 ]
 
@@ -137,8 +155,25 @@ def json_result(value: Any) -> dict[str, Any]:
     }
 
 
+def rpc_error(request_id: Any, code: int, message: str) -> dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": request_id, "error": {"code": code, "message": message}}
+
+
+def validation_message(error: ValidationError) -> str:
+    problems = [
+        f"{'.'.join(str(part) for part in item['loc'])}: {item['msg']}" for item in error.errors()
+    ]
+    return "; ".join(problems) or "invalid parameters"
+
+
 def parse_range(arguments: dict[str, Any]) -> tuple[date, date]:
-    return date.fromisoformat(arguments["from"]), date.fromisoformat(arguments["to"])
+    from_date = date.fromisoformat(arguments["from"])
+    to_date = date.fromisoformat(arguments["to"])
+    if (to_date - from_date).days > MAX_RANGE_DAYS:
+        raise ApplicationError(
+            f"Date range cannot exceed {MAX_RANGE_DAYS} days", "range_too_large"
+        )
+    return from_date, to_date
 
 
 def execute_tool(session: Session, name: str, arguments: dict[str, Any]) -> Any:
@@ -154,6 +189,9 @@ def execute_tool(session: Session, name: str, arguments: dict[str, Any]) -> Any:
         habit_id = uuid.UUID(arguments["habit_id"])
         get_habit(session, habit_id)
         from_date, to_date = parse_range(arguments)
+        logger.info(
+            "mcp_read tool=get_entries habit_id=%s from=%s to=%s", habit_id, from_date, to_date
+        )
         return [
             entry_read(entry)
             for entry in list_entries(session, from_date, to_date)
@@ -161,14 +199,16 @@ def execute_tool(session: Session, name: str, arguments: dict[str, Any]) -> Any:
         ]
     if name == "get_all_entries":
         from_date, to_date = parse_range(arguments)
+        logger.info("mcp_read tool=get_all_entries from=%s to=%s", from_date, to_date)
         return [entry_read(entry) for entry in list_entries(session, from_date, to_date)]
     if name == "get_stats":
         from_date, to_date = parse_range(arguments)
+        logger.info("mcp_read tool=get_stats from=%s to=%s", from_date, to_date)
         return get_stats(session, from_date, to_date)
     if name == "log_entry":
         habit_id = uuid.UUID(arguments.pop("habit_id"))
         local_date = date.fromisoformat(arguments.pop("date"))
-        entry_payload = EntryWrite.model_validate(arguments)
+        entry_payload = StrictEntryWrite.model_validate(arguments)
         entry_result = entry_read(set_entry(session, habit_id, local_date, entry_payload))
         logger.info("mcp_write tool=log_entry habit_id=%s date=%s", habit_id, local_date)
         return entry_result
@@ -181,14 +221,14 @@ def execute_tool(session: Session, name: str, arguments: dict[str, Any]) -> Any:
     if name == "list_sections":
         return [SectionRead.model_validate(section) for section in list_sections(session)]
     if name == "create_habit":
-        habit_payload = HabitCreate.model_validate(arguments)
+        habit_payload = StrictHabitCreate.model_validate(arguments)
         habit_result = habit_read(create_habit(session, habit_payload))
         logger.info("mcp_write tool=create_habit habit_id=%s", habit_result.id)
         return habit_result
     if name == "list_charts":
         return [ChartRead.model_validate(chart) for chart in list_charts(session)]
     if name == "create_chart":
-        chart_payload = ChartCreate.model_validate(arguments)
+        chart_payload = StrictChartCreate.model_validate(arguments)
         chart_result = ChartRead.model_validate(create_chart(session, chart_payload))
         logger.info("mcp_write tool=create_chart chart_id=%s", chart_result.id)
         return chart_result
@@ -237,10 +277,21 @@ def mcp_request(message: dict[str, Any], session: Session = Depends(get_session)
                 "error": {"code": -32601, "message": "Method not found"},
             }
         return {"jsonrpc": "2.0", "id": request_id, "result": result}
-    except (ApplicationError, ValidationError, ValueError, KeyError) as error:
-        logger.info("mcp_error method=%s request_id=%s error=%s", method, request_id, error)
-        return {
-            "jsonrpc": "2.0",
-            "id": request_id,
-            "error": {"code": -32602, "message": str(error)},
-        }
+    except ApplicationError as error:
+        logger.info("mcp_error method=%s request_id=%s code=%s", method, request_id, error.code)
+        if error.code == "unknown_tool":
+            rpc_code = -32601  # method not found
+        elif error.status_code == 404:
+            rpc_code = -32001  # application error: resource not found
+        else:
+            rpc_code = -32602  # invalid params
+        return rpc_error(request_id, rpc_code, error.detail)
+    except ValidationError as error:
+        logger.info("mcp_error method=%s request_id=%s error=validation", method, request_id)
+        return rpc_error(request_id, -32602, validation_message(error))
+    except KeyError as error:
+        # A missing required argument surfaces as KeyError(key); report the key cleanly
+        # instead of echoing the raw repr.
+        return rpc_error(request_id, -32602, f"missing required argument: {error.args[0]}")
+    except ValueError as error:
+        return rpc_error(request_id, -32602, str(error))

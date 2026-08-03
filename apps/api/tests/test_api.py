@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from datetime import date
+from datetime import date, timedelta
 
 import httpx
 import pytest
@@ -9,6 +9,18 @@ import pytest
 from tala_api.config import get_settings
 
 pytestmark = pytest.mark.anyio
+
+
+async def _habits_by_name(
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
+) -> dict[str, dict]:
+    habits = (await client.get("/api/habits", headers=proxy_headers)).json()
+    return {habit["name"]: habit for habit in habits}
+
+
+async def _today(client: httpx.AsyncClient, proxy_headers: dict[str, str]) -> date:
+    context = await client.get("/api/context", headers=proxy_headers)
+    return date.fromisoformat(context.json()["today"])
 
 
 async def test_health_is_public(client: httpx.AsyncClient) -> None:
@@ -348,8 +360,10 @@ async def test_habit_configuration_rejects_mismatched_goals_and_bands(
         },
     )
 
-    assert invalid_goal.status_code == 422
-    assert invalid_bands.status_code == 422
+    assert invalid_goal.status_code == 400
+    assert invalid_goal.json()["code"] == "validation_error"
+    assert invalid_bands.status_code == 400
+    assert invalid_bands.json()["code"] == "validation_error"
 
 
 async def test_mcp_protocol_lists_and_calls_tools(
@@ -455,7 +469,7 @@ async def test_mcp_write_tools_and_invalid_calls(
             "params": {"name": "archive_habit", "arguments": {}},
         },
     )
-    assert invalid.json()["error"]["code"] == -32602
+    assert invalid.json()["error"]["code"] == -32601
     assert "Unknown MCP tool" in invalid.json()["error"]["message"]
 
 
@@ -492,3 +506,386 @@ async def test_csv_includes_state_goal_result_and_notes(
     assert "goal_met" in header
     assert "note" in header
     assert ",true," in exported.text or ",false," in exported.text
+
+
+async def test_reorder_habits_moves_habits_and_rejects_unknown_section(
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
+) -> None:
+    sections = (await client.get("/api/sections", headers=proxy_headers)).json()
+    habits = await _habits_by_name(client, proxy_headers)
+    exercise = habits["Exercise"]
+    target = next(section for section in sections if section["id"] != exercise["section_id"])
+
+    reordered = await client.post(
+        "/api/habits/reorder",
+        headers=proxy_headers,
+        json={"habits": [{"id": exercise["id"], "section_id": target["id"], "sort_order": 5}]},
+    )
+    assert reordered.status_code == 200
+    moved = next(habit for habit in reordered.json() if habit["id"] == exercise["id"])
+    assert moved["section_id"] == target["id"]
+    assert moved["sort_order"] == 5
+
+    bad_section = await client.post(
+        "/api/habits/reorder",
+        headers=proxy_headers,
+        json={
+            "habits": [
+                {
+                    "id": exercise["id"],
+                    "section_id": "00000000-0000-0000-0000-000000000000",
+                    "sort_order": 0,
+                }
+            ]
+        },
+    )
+    assert bad_section.status_code == 404
+    assert bad_section.json()["code"] == "section_not_found"
+
+
+async def test_note_only_put_preserves_existing_value(
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
+) -> None:
+    water = (await _habits_by_name(client, proxy_headers))["Water"]
+    valued = await client.put(
+        f"/api/habits/{water['id']}/entries/2026-07-23",
+        headers=proxy_headers,
+        json={"numeric_value": "6"},
+    )
+    note_only = await client.put(
+        f"/api/habits/{water['id']}/entries/2026-07-23",
+        headers=proxy_headers,
+        json={"note": "felt good"},
+    )
+
+    assert valued.status_code == 200
+    assert note_only.status_code == 200
+    assert note_only.json()["numeric_value"] == "6.0000"
+    assert note_only.json()["note"] == "felt good"
+
+
+async def test_patch_profile_rejects_unknown_timezone(
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
+) -> None:
+    rejected = await client.patch(
+        "/api/profile", headers=proxy_headers, json={"timezone": "Mars/Phobos"}
+    )
+    unchanged = await client.get("/api/context", headers=proxy_headers)
+
+    assert rejected.status_code == 400
+    assert rejected.json()["code"] == "invalid_timezone"
+    assert unchanged.json()["profile"]["timezone"] == "America/Chicago"
+
+
+async def test_patch_habit_and_section_update_fields(
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
+) -> None:
+    sections = (await client.get("/api/sections", headers=proxy_headers)).json()
+    habits = await _habits_by_name(client, proxy_headers)
+
+    section = await client.patch(
+        f"/api/sections/{sections[0]['id']}",
+        headers=proxy_headers,
+        json={"name": "Renamed section", "collapsed": True},
+    )
+    habit = await client.patch(
+        f"/api/habits/{habits['Meditate']['id']}",
+        headers=proxy_headers,
+        json={"name": "Meditation", "priority": False},
+    )
+    invalid_weekdays = await client.patch(
+        f"/api/habits/{habits['Meditate']['id']}",
+        headers=proxy_headers,
+        json={"active_weekdays": []},
+    )
+
+    assert section.status_code == 200
+    assert section.json()["name"] == "Renamed section"
+    assert section.json()["collapsed"] is True
+    assert habit.status_code == 200
+    assert habit.json()["name"] == "Meditation"
+    assert habit.json()["priority"] is False
+    assert invalid_weekdays.status_code == 400
+    assert invalid_weekdays.json()["code"] == "invalid_weekdays"
+
+
+async def test_rest_clear_entry_removes_the_row(
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
+) -> None:
+    water = (await _habits_by_name(client, proxy_headers))["Water"]
+    await client.put(
+        f"/api/habits/{water['id']}/entries/2026-07-22",
+        headers=proxy_headers,
+        json={"numeric_value": "4"},
+    )
+    cleared = await client.delete(
+        f"/api/habits/{water['id']}/entries/2026-07-22", headers=proxy_headers
+    )
+    entries = await client.get(
+        "/api/entries?from=2026-07-22&to=2026-07-22", headers=proxy_headers
+    )
+
+    assert cleared.status_code == 204
+    assert all(entry["habit_id"] != water["id"] for entry in entries.json()["entries"])
+
+
+async def test_chart_create_patch_and_delete(
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
+) -> None:
+    created = await client.post(
+        "/api/charts",
+        headers=proxy_headers,
+        json={"name": "Custom chart", "type": "line", "range_kind": "7d", "config": {}},
+    )
+    assert created.status_code == 201
+    chart_id = created.json()["id"]
+
+    patched = await client.patch(
+        f"/api/charts/{chart_id}",
+        headers=proxy_headers,
+        json={"name": "Renamed chart", "range_kind": "90d"},
+    )
+    deleted = await client.delete(f"/api/charts/{chart_id}", headers=proxy_headers)
+    missing = await client.patch(
+        f"/api/charts/{chart_id}", headers=proxy_headers, json={"name": "Gone"}
+    )
+
+    assert patched.status_code == 200
+    assert patched.json()["name"] == "Renamed chart"
+    assert patched.json()["range_kind"] == "90d"
+    assert deleted.status_code == 204
+    assert missing.status_code == 404
+    assert missing.json()["code"] == "chart_not_found"
+
+
+async def test_list_entries_rejects_inverted_range(
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
+) -> None:
+    response = await client.get(
+        "/api/entries?from=2026-07-27&to=2026-06-30", headers=proxy_headers
+    )
+    assert response.status_code == 400
+    assert response.json()["code"] == "invalid_date_range"
+
+
+async def test_time_conditional_bands_must_increase(
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
+) -> None:
+    section = (await client.get("/api/sections", headers=proxy_headers)).json()[0]
+    descending = await client.post(
+        "/api/habits",
+        headers=proxy_headers,
+        json={
+            "section_id": section["id"],
+            "name": "Bad time bands",
+            "type": "time",
+            "color": "#2563eb",
+            "conditional_styling_enabled": True,
+            "conditional_bands": [
+                {"upper_time": "22:00", "color": "#fee2e2", "sort_order": 0},
+                {"upper_time": "06:00", "color": "#fef3c7", "sort_order": 1},
+                {"upper_time": None, "color": "#dcfce7", "sort_order": 2},
+            ],
+        },
+    )
+    assert descending.status_code == 400
+    assert descending.json()["code"] == "validation_error"
+
+    created = await client.post(
+        "/api/habits",
+        headers=proxy_headers,
+        json={
+            "section_id": section["id"],
+            "name": "Good time bands",
+            "type": "time",
+            "color": "#2563eb",
+            "conditional_styling_enabled": True,
+            "conditional_bands": [
+                {"upper_time": "06:00", "color": "#fee2e2", "sort_order": 0},
+                {"upper_time": "22:00", "color": "#fef3c7", "sort_order": 1},
+                {"upper_time": None, "color": "#dcfce7", "sort_order": 2},
+            ],
+        },
+    )
+    assert created.status_code == 201
+    patched = await client.patch(
+        f"/api/habits/{created.json()['id']}",
+        headers=proxy_headers,
+        json={
+            "conditional_bands": [
+                {"upper_time": "22:00", "color": "#fee2e2", "sort_order": 0},
+                {"upper_time": "06:00", "color": "#fef3c7", "sort_order": 1},
+                {"upper_time": None, "color": "#dcfce7", "sort_order": 2},
+            ]
+        },
+    )
+    assert patched.status_code == 400
+    assert patched.json()["code"] == "invalid_bands"
+
+
+async def test_future_dated_writes_are_rejected_on_every_surface(
+    client: httpx.AsyncClient,
+    proxy_headers: dict[str, str],
+    mcp_headers: dict[str, str],
+    home_assistant_headers: dict[str, str],
+) -> None:
+    water = (await _habits_by_name(client, proxy_headers))["Water"]
+    future = await _today(client, proxy_headers) + timedelta(days=5)
+
+    rest = await client.put(
+        f"/api/habits/{water['id']}/entries/{future.isoformat()}",
+        headers=proxy_headers,
+        json={"numeric_value": "8"},
+    )
+    home_assistant = await client.patch(
+        f"/api/home-assistant/habits/{water['id']}/entries/{future.isoformat()}",
+        headers=home_assistant_headers,
+        json={"numeric_value": "8"},
+    )
+    mcp = await client.post(
+        "/mcp",
+        headers=mcp_headers,
+        json={
+            "jsonrpc": "2.0",
+            "id": 40,
+            "method": "tools/call",
+            "params": {
+                "name": "log_entry",
+                "arguments": {
+                    "habit_id": water["id"],
+                    "date": future.isoformat(),
+                    "numeric_value": 8,
+                },
+            },
+        },
+    )
+
+    assert rest.status_code == 400
+    assert rest.json()["code"] == "future_date"
+    assert home_assistant.status_code == 400
+    assert home_assistant.json()["code"] == "future_date"
+    assert mcp.json()["error"]["code"] == -32602
+    assert "future" in mcp.json()["error"]["message"].lower()
+
+
+async def test_home_assistant_clear_verifies_habit_exists(
+    client: httpx.AsyncClient,
+    proxy_headers: dict[str, str],
+    home_assistant_headers: dict[str, str],
+) -> None:
+    water = (await _habits_by_name(client, proxy_headers))["Water"]
+    missing_habit = await client.delete(
+        "/api/home-assistant/habits/00000000-0000-0000-0000-000000000000/entries/2026-07-20",
+        headers=home_assistant_headers,
+    )
+    missing_entry = await client.delete(
+        f"/api/home-assistant/habits/{water['id']}/entries/2026-07-19",
+        headers=home_assistant_headers,
+    )
+
+    assert missing_habit.status_code == 404
+    assert missing_habit.json()["code"] == "habit_not_found"
+    assert missing_entry.status_code == 204
+
+
+async def test_mcp_error_codes_and_argument_validation(
+    client: httpx.AsyncClient,
+    mcp_headers: dict[str, str],
+    proxy_headers: dict[str, str],
+) -> None:
+    water = (await _habits_by_name(client, proxy_headers))["Water"]
+
+    async def call(id_: int, name: str, arguments: dict) -> dict:
+        response = await client.post(
+            "/mcp",
+            headers=mcp_headers,
+            json={
+                "jsonrpc": "2.0",
+                "id": id_,
+                "method": "tools/call",
+                "params": {"name": name, "arguments": arguments},
+            },
+        )
+        return response.json()
+
+    not_found = await call(
+        50, "get_entries", {"habit_id": "00000000-0000-0000-0000-000000000000",
+                            "from": "2026-07-01", "to": "2026-07-10"}
+    )
+    missing_arg = await call(51, "get_all_entries", {"from": "2026-07-01"})
+    range_too_large = await call(
+        52, "get_all_entries", {"from": "2000-01-01", "to": "2100-01-01"}
+    )
+    unknown_field = await call(
+        53,
+        "log_entry",
+        {"habit_id": water["id"], "date": "2026-07-18", "note": "x", "numeric": 8},
+    )
+
+    assert not_found["error"]["code"] == -32001
+    assert missing_arg["error"]["code"] == -32602
+    assert missing_arg["error"]["message"] == "missing required argument: to"
+    assert range_too_large["error"]["code"] == -32602
+    assert "cannot exceed" in range_too_large["error"]["message"]
+    assert unknown_field["error"]["code"] == -32602
+    assert "numeric" in unknown_field["error"]["message"]
+
+
+async def test_mcp_reads_are_audit_logged(
+    client: httpx.AsyncClient,
+    mcp_headers: dict[str, str],
+) -> None:
+    import logging
+
+    messages: list[str] = []
+
+    class Collector(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            messages.append(record.getMessage())
+
+    logger = logging.getLogger("tala.mcp.audit")
+    handler = Collector(level=logging.INFO)
+    logger.addHandler(handler)
+    previous_level = logger.level
+    previous_disabled = logger.disabled
+    logger.setLevel(logging.INFO)
+    logger.disabled = False
+    try:
+        await client.post(
+            "/mcp",
+            headers=mcp_headers,
+            json={
+                "jsonrpc": "2.0",
+                "id": 60,
+                "method": "tools/call",
+                "params": {
+                    "name": "get_all_entries",
+                    "arguments": {"from": "2026-07-01", "to": "2026-07-10"},
+                },
+            },
+        )
+    finally:
+        logger.removeHandler(handler)
+        logger.setLevel(previous_level)
+        logger.disabled = previous_disabled
+
+    assert any("mcp_read tool=get_all_entries from=2026-07-01 to=2026-07-10" in m for m in messages)
+
+
+async def test_unhandled_errors_return_the_problem_envelope(
+    proxy_headers: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tala_api import routes
+    from tala_api.main import app
+
+    def boom(_session: object) -> None:
+        raise RuntimeError("boom secret internals")
+
+    monkeypatch.setattr(routes, "get_profile", boom)
+    transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as raw_client:
+        response = await raw_client.get("/api/context", headers=proxy_headers)
+
+    assert response.status_code == 500
+    assert response.json()["code"] == "internal_error"
+    assert "boom" not in response.text
