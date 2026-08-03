@@ -8,10 +8,10 @@ from decimal import Decimal
 import pytest
 from sqlalchemy.orm import Session
 
-from habit_ledger_api import analytics
-from habit_ledger_api.analytics import compute_habit_stats, get_stats, streaks
-from habit_ledger_api.database import build_engine
-from habit_ledger_api.models import Base, Entry, Habit, Profile, Section
+from tala_api import analytics
+from tala_api.analytics import compute_habit_stats, get_stats, streaks
+from tala_api.database import build_engine
+from tala_api.models import Base, Entry, Habit, Profile, Section
 
 
 def habit(

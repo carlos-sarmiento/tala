@@ -1,4 +1,4 @@
-# Habit Ledger repository instructions
+# Tala repository instructions
 
 Read `../docs/implementation-brief.md` before changing code. It is the product and architecture contract.
 

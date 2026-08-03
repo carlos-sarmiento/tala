@@ -16,12 +16,12 @@ def _get_kwargs(
     habit_id: UUID,
     local_date: datetime.date,
     *,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
-    if not isinstance(x_habit_ledger_token, Unset):
-        headers["x-habit-ledger-token"] = x_habit_ledger_token
+    if not isinstance(x_tala_token, Unset):
+        headers["x-tala-token"] = x_tala_token
 
     if not isinstance(authorization, Unset):
         headers["authorization"] = authorization
@@ -72,7 +72,7 @@ def sync_detailed(
     local_date: datetime.date,
     *,
     client: AuthenticatedClient | Client,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> Response[Any | HTTPValidationError]:
     """Entry Clear
@@ -80,7 +80,7 @@ def sync_detailed(
     Args:
         habit_id (UUID):
         local_date (datetime.date):
-        x_habit_ledger_token (None | str | Unset):
+        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
 
     Raises:
@@ -94,7 +94,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         habit_id=habit_id,
         local_date=local_date,
-        x_habit_ledger_token=x_habit_ledger_token,
+        x_tala_token=x_tala_token,
         authorization=authorization,
     )
 
@@ -110,7 +110,7 @@ def sync(
     local_date: datetime.date,
     *,
     client: AuthenticatedClient | Client,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> Any | HTTPValidationError | None:
     """Entry Clear
@@ -118,7 +118,7 @@ def sync(
     Args:
         habit_id (UUID):
         local_date (datetime.date):
-        x_habit_ledger_token (None | str | Unset):
+        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
 
     Raises:
@@ -133,7 +133,7 @@ def sync(
         habit_id=habit_id,
         local_date=local_date,
         client=client,
-        x_habit_ledger_token=x_habit_ledger_token,
+        x_tala_token=x_tala_token,
         authorization=authorization,
     ).parsed
 
@@ -143,7 +143,7 @@ async def asyncio_detailed(
     local_date: datetime.date,
     *,
     client: AuthenticatedClient | Client,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> Response[Any | HTTPValidationError]:
     """Entry Clear
@@ -151,7 +151,7 @@ async def asyncio_detailed(
     Args:
         habit_id (UUID):
         local_date (datetime.date):
-        x_habit_ledger_token (None | str | Unset):
+        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
 
     Raises:
@@ -165,7 +165,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         habit_id=habit_id,
         local_date=local_date,
-        x_habit_ledger_token=x_habit_ledger_token,
+        x_tala_token=x_tala_token,
         authorization=authorization,
     )
 
@@ -179,7 +179,7 @@ async def asyncio(
     local_date: datetime.date,
     *,
     client: AuthenticatedClient | Client,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> Any | HTTPValidationError | None:
     """Entry Clear
@@ -187,7 +187,7 @@ async def asyncio(
     Args:
         habit_id (UUID):
         local_date (datetime.date):
-        x_habit_ledger_token (None | str | Unset):
+        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
 
     Raises:
@@ -203,7 +203,7 @@ async def asyncio(
             habit_id=habit_id,
             local_date=local_date,
             client=client,
-            x_habit_ledger_token=x_habit_ledger_token,
+            x_tala_token=x_tala_token,
             authorization=authorization,
         )
     ).parsed

@@ -32,13 +32,13 @@ export default defineConfig({
   webServer: [
     {
       command:
-        `env HABIT_LEDGER_DATABASE_URL=sqlite:///${databasePath} ` +
-        `HABIT_LEDGER_WEB_ACCESS_TOKEN=${webToken} ` +
-        `HABIT_LEDGER_MCP_BEARER_TOKEN=${mcpToken} ` +
-        `HABIT_LEDGER_CORS_ORIGINS='["http://127.0.0.1:5173"]' ` +
-        `HABIT_LEDGER_PROFILE_TIMEZONE=America/Chicago ` +
+        `env TALA_DATABASE_URL=sqlite:///${databasePath} ` +
+        `TALA_WEB_ACCESS_TOKEN=${webToken} ` +
+        `TALA_MCP_BEARER_TOKEN=${mcpToken} ` +
+        `TALA_CORS_ORIGINS='["http://127.0.0.1:5173"]' ` +
+        `TALA_PROFILE_TIMEZONE=America/Chicago ` +
         `sh -c 'cd ../api && uv run alembic upgrade head && ` +
-        `uv run uvicorn habit_ledger_api.main:app --host 127.0.0.1 --port 8000'`,
+        `uv run uvicorn tala_api.main:app --host 127.0.0.1 --port 8000'`,
       url: "http://127.0.0.1:8000/health",
       reuseExistingServer: false,
       timeout: 120_000,

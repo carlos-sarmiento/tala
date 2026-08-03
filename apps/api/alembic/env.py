@@ -5,8 +5,8 @@ from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 
 from alembic import context
-from habit_ledger_api.config import get_settings
-from habit_ledger_api.models import Base
+from tala_api.config import get_settings
+from tala_api.models import Base
 
 config = context.config
 if config.config_file_name is not None:

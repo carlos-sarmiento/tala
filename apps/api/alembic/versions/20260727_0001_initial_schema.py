@@ -1,4 +1,4 @@
-"""Create the initial Habit Ledger schema and deterministic fixtures.
+"""Create the initial Tala schema and deterministic fixtures.
 
 Revision ID: 20260727_0001
 Revises:
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
 from alembic import op
-from habit_ledger_api.seed import DEFAULT_BASE_DATE, seed_database
+from tala_api.seed import DEFAULT_BASE_DATE, seed_database
 
 revision: str = "20260727_0001"
 down_revision: str | None = None

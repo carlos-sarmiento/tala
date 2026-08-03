@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { formatDateRange, presetDateRange } from "../src/dateRanges";
 
-const webAccessHeaders = { "X-Habit-Ledger-Token": "playwright-web-token-0123456789" };
+const webAccessHeaders = { "X-Tala-Token": "playwright-web-token-0123456789" };
 
 test("desktop timeline edits and skips a numeric value in place", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chromium", "desktop interaction");

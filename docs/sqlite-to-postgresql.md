@@ -11,7 +11,7 @@ until that migration is scheduled and validated.
 3. Add and configure a PostgreSQL driver, then fix any model, migration, or query incompatibilities.
 4. Add PostgreSQL integration coverage before moving real data.
 5. Provision an empty PostgreSQL database and a least-privilege Tala role.
-6. Set `HABIT_LEDGER_DATABASE_URL` using the selected SQLAlchemy PostgreSQL driver.
+6. Set `TALA_DATABASE_URL` using the selected SQLAlchemy PostgreSQL driver.
 7. Run `bun run db:upgrade` against the empty PostgreSQL database.
 8. Start Tala behind the same trusted access boundary.
 9. Import the JSON backup through Settings.

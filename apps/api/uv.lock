@@ -272,7 +272,7 @@ wheels = [
 ]
 
 [[package]]
-name = "habit-ledger-api"
+name = "tala-api"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

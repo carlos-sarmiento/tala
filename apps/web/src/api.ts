@@ -53,7 +53,7 @@ export function problemMessage(detail: unknown, fallback: string): string {
 function headers(init?: RequestInit): HeadersInit {
   return {
     "Content-Type": "application/json",
-    "X-Habit-Ledger-Token": API_TOKEN,
+    "X-Tala-Token": API_TOKEN,
     ...init?.headers,
   };
 }

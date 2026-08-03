@@ -7,7 +7,7 @@ from alembic.config import Config
 from sqlalchemy import create_engine, inspect
 
 from alembic import command
-from habit_ledger_api.config import get_settings
+from tala_api.config import get_settings
 
 API_ROOT = Path(__file__).resolve().parents[1]
 
@@ -22,7 +22,7 @@ def test_clean_sqlite_upgrade_downgrade_upgrade(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     database = tmp_path / "migration-round-trip.db"
-    monkeypatch.setenv("HABIT_LEDGER_DATABASE_URL", f"sqlite:///{database}")
+    monkeypatch.setenv("TALA_DATABASE_URL", f"sqlite:///{database}")
     get_settings.cache_clear()
     try:
         config = alembic_config()

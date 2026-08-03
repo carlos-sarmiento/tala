@@ -15,12 +15,12 @@ def _get_kwargs(
     *,
     from_: datetime.date,
     to: datetime.date,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
-    if not isinstance(x_habit_ledger_token, Unset):
-        headers["x-habit-ledger-token"] = x_habit_ledger_token
+    if not isinstance(x_tala_token, Unset):
+        headers["x-tala-token"] = x_tala_token
 
     if not isinstance(authorization, Unset):
         headers["authorization"] = authorization
@@ -80,7 +80,7 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     from_: datetime.date,
     to: datetime.date,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> Response[EntriesRead | HTTPValidationError]:
     """Entries
@@ -88,7 +88,7 @@ def sync_detailed(
     Args:
         from_ (datetime.date):
         to (datetime.date):
-        x_habit_ledger_token (None | str | Unset):
+        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
 
     Raises:
@@ -102,7 +102,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         from_=from_,
         to=to,
-        x_habit_ledger_token=x_habit_ledger_token,
+        x_tala_token=x_tala_token,
         authorization=authorization,
     )
 
@@ -118,7 +118,7 @@ def sync(
     client: AuthenticatedClient | Client,
     from_: datetime.date,
     to: datetime.date,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> EntriesRead | HTTPValidationError | None:
     """Entries
@@ -126,7 +126,7 @@ def sync(
     Args:
         from_ (datetime.date):
         to (datetime.date):
-        x_habit_ledger_token (None | str | Unset):
+        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
 
     Raises:
@@ -141,7 +141,7 @@ def sync(
         client=client,
         from_=from_,
         to=to,
-        x_habit_ledger_token=x_habit_ledger_token,
+        x_tala_token=x_tala_token,
         authorization=authorization,
     ).parsed
 
@@ -151,7 +151,7 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     from_: datetime.date,
     to: datetime.date,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> Response[EntriesRead | HTTPValidationError]:
     """Entries
@@ -159,7 +159,7 @@ async def asyncio_detailed(
     Args:
         from_ (datetime.date):
         to (datetime.date):
-        x_habit_ledger_token (None | str | Unset):
+        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
 
     Raises:
@@ -173,7 +173,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         from_=from_,
         to=to,
-        x_habit_ledger_token=x_habit_ledger_token,
+        x_tala_token=x_tala_token,
         authorization=authorization,
     )
 
@@ -187,7 +187,7 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     from_: datetime.date,
     to: datetime.date,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> EntriesRead | HTTPValidationError | None:
     """Entries
@@ -195,7 +195,7 @@ async def asyncio(
     Args:
         from_ (datetime.date):
         to (datetime.date):
-        x_habit_ledger_token (None | str | Unset):
+        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
 
     Raises:
@@ -211,7 +211,7 @@ async def asyncio(
             client=client,
             from_=from_,
             to=to,
-            x_habit_ledger_token=x_habit_ledger_token,
+            x_tala_token=x_tala_token,
             authorization=authorization,
         )
     ).parsed

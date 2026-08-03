@@ -15,12 +15,12 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     habit_id: UUID,
     *,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
-    if not isinstance(x_habit_ledger_token, Unset):
-        headers["x-habit-ledger-token"] = x_habit_ledger_token
+    if not isinstance(x_tala_token, Unset):
+        headers["x-tala-token"] = x_tala_token
 
     if not isinstance(authorization, Unset):
         headers["authorization"] = authorization
@@ -70,14 +70,14 @@ def sync_detailed(
     habit_id: UUID,
     *,
     client: AuthenticatedClient | Client,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | HabitRead]:
     """Habit Archive
 
     Args:
         habit_id (UUID):
-        x_habit_ledger_token (None | str | Unset):
+        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
 
     Raises:
@@ -90,7 +90,7 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         habit_id=habit_id,
-        x_habit_ledger_token=x_habit_ledger_token,
+        x_tala_token=x_tala_token,
         authorization=authorization,
     )
 
@@ -105,14 +105,14 @@ def sync(
     habit_id: UUID,
     *,
     client: AuthenticatedClient | Client,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | HabitRead | None:
     """Habit Archive
 
     Args:
         habit_id (UUID):
-        x_habit_ledger_token (None | str | Unset):
+        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
 
     Raises:
@@ -126,7 +126,7 @@ def sync(
     return sync_detailed(
         habit_id=habit_id,
         client=client,
-        x_habit_ledger_token=x_habit_ledger_token,
+        x_tala_token=x_tala_token,
         authorization=authorization,
     ).parsed
 
@@ -135,14 +135,14 @@ async def asyncio_detailed(
     habit_id: UUID,
     *,
     client: AuthenticatedClient | Client,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | HabitRead]:
     """Habit Archive
 
     Args:
         habit_id (UUID):
-        x_habit_ledger_token (None | str | Unset):
+        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
 
     Raises:
@@ -155,7 +155,7 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         habit_id=habit_id,
-        x_habit_ledger_token=x_habit_ledger_token,
+        x_tala_token=x_tala_token,
         authorization=authorization,
     )
 
@@ -168,14 +168,14 @@ async def asyncio(
     habit_id: UUID,
     *,
     client: AuthenticatedClient | Client,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | HabitRead | None:
     """Habit Archive
 
     Args:
         habit_id (UUID):
-        x_habit_ledger_token (None | str | Unset):
+        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
 
     Raises:
@@ -190,7 +190,7 @@ async def asyncio(
         await asyncio_detailed(
             habit_id=habit_id,
             client=client,
-            x_habit_ledger_token=x_habit_ledger_token,
+            x_tala_token=x_tala_token,
             authorization=authorization,
         )
     ).parsed

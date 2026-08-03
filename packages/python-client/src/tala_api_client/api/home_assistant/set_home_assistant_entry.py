@@ -19,12 +19,12 @@ def _get_kwargs(
     local_date: datetime.date,
     *,
     body: HomeAssistantEntryWrite,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
-    if not isinstance(x_habit_ledger_token, Unset):
-        headers["x-habit-ledger-token"] = x_habit_ledger_token
+    if not isinstance(x_tala_token, Unset):
+        headers["x-tala-token"] = x_tala_token
 
     if not isinstance(authorization, Unset):
         headers["authorization"] = authorization
@@ -81,7 +81,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: HomeAssistantEntryWrite,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> Response[EntryRead | HTTPValidationError]:
     """Entry Set
@@ -89,7 +89,7 @@ def sync_detailed(
     Args:
         habit_id (UUID):
         local_date (datetime.date):
-        x_habit_ledger_token (None | str | Unset):
+        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
         body (HomeAssistantEntryWrite):
 
@@ -105,7 +105,7 @@ def sync_detailed(
         habit_id=habit_id,
         local_date=local_date,
         body=body,
-        x_habit_ledger_token=x_habit_ledger_token,
+        x_tala_token=x_tala_token,
         authorization=authorization,
     )
 
@@ -122,7 +122,7 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     body: HomeAssistantEntryWrite,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> EntryRead | HTTPValidationError | None:
     """Entry Set
@@ -130,7 +130,7 @@ def sync(
     Args:
         habit_id (UUID):
         local_date (datetime.date):
-        x_habit_ledger_token (None | str | Unset):
+        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
         body (HomeAssistantEntryWrite):
 
@@ -147,7 +147,7 @@ def sync(
         local_date=local_date,
         client=client,
         body=body,
-        x_habit_ledger_token=x_habit_ledger_token,
+        x_tala_token=x_tala_token,
         authorization=authorization,
     ).parsed
 
@@ -158,7 +158,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: HomeAssistantEntryWrite,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> Response[EntryRead | HTTPValidationError]:
     """Entry Set
@@ -166,7 +166,7 @@ async def asyncio_detailed(
     Args:
         habit_id (UUID):
         local_date (datetime.date):
-        x_habit_ledger_token (None | str | Unset):
+        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
         body (HomeAssistantEntryWrite):
 
@@ -182,7 +182,7 @@ async def asyncio_detailed(
         habit_id=habit_id,
         local_date=local_date,
         body=body,
-        x_habit_ledger_token=x_habit_ledger_token,
+        x_tala_token=x_tala_token,
         authorization=authorization,
     )
 
@@ -197,7 +197,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     body: HomeAssistantEntryWrite,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> EntryRead | HTTPValidationError | None:
     """Entry Set
@@ -205,7 +205,7 @@ async def asyncio(
     Args:
         habit_id (UUID):
         local_date (datetime.date):
-        x_habit_ledger_token (None | str | Unset):
+        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
         body (HomeAssistantEntryWrite):
 
@@ -223,7 +223,7 @@ async def asyncio(
             local_date=local_date,
             client=client,
             body=body,
-            x_habit_ledger_token=x_habit_ledger_token,
+            x_tala_token=x_tala_token,
             authorization=authorization,
         )
     ).parsed

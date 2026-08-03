@@ -8,7 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_prefix="HABIT_LEDGER_",
+        env_prefix="TALA_",
         env_file=("../../.env", ".env"),
         extra="ignore",
     )

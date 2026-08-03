@@ -13,7 +13,7 @@ The active instance is `https://tala.example.com`. It is deployed from `deploy/`
 - Traefik Docker-label routers for web, `/api`, and `/mcp`.
 
 This instance is an explicitly unauthenticated test environment. Its Traefik labels contain
-only routing/service configuration, and the API runs with `HABIT_LEDGER_DISABLE_AUTH=true`.
+only routing/service configuration, and the API runs with `TALA_DISABLE_AUTH=true`.
 Do not reuse that flag for a deployment containing real personal data.
 
 Redeploy from the repository root with:
@@ -33,7 +33,7 @@ Check health and recent API logs with:
 Use a trusted access proxy in front of both the static web client and API. The proxy must:
 
 1. Authenticate the human before serving the web client or its `/api/*` requests.
-2. Remove any inbound `X-Habit-Ledger-Token` header and inject the server-side browser
+2. Remove any inbound `X-Tala-Token` header and inject the server-side browser
    token itself.
 3. Forward `/mcp` without substituting the browser token. MCP clients authenticate with
    the separate `Authorization: Bearer ...` token.
@@ -51,11 +51,11 @@ header after access authentication.
 Every API setting is required and startup fails when one is absent:
 
 ```dotenv
-HABIT_LEDGER_DATABASE_URL=sqlite:////var/lib/tala/tala.db
-HABIT_LEDGER_WEB_ACCESS_TOKEN=<long random internal token>
-HABIT_LEDGER_MCP_BEARER_TOKEN=<different long random revocable token>
-HABIT_LEDGER_CORS_ORIGINS=["https://tala.example.com"]
-HABIT_LEDGER_PROFILE_TIMEZONE=America/Chicago
+TALA_DATABASE_URL=sqlite:////var/lib/tala/tala.db
+TALA_WEB_ACCESS_TOKEN=<long random internal token>
+TALA_MCP_BEARER_TOKEN=<different long random revocable token>
+TALA_CORS_ORIGINS=["https://tala.example.com"]
+TALA_PROFILE_TIMEZONE=America/Chicago
 ```
 
 Build the browser with its public API origin:

@@ -4,7 +4,7 @@ from datetime import time
 
 import pytest
 
-from habit_ledger_api.time_values import TimeParseError, parse_time_input
+from tala_api.time_values import TimeParseError, parse_time_input
 
 
 @pytest.mark.parametrize(

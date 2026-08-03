@@ -29,7 +29,7 @@ from .services import validate_habit_configuration
 from .time_values import serialize_time
 
 BACKUP_VERSION = 1
-logger = logging.getLogger("habit_ledger.backup")
+logger = logging.getLogger("tala.backup")
 
 
 def dt(value: datetime | None) -> str | None:

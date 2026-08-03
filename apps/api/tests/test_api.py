@@ -6,7 +6,7 @@ from datetime import date
 import httpx
 import pytest
 
-from habit_ledger_api.config import get_settings
+from tala_api.config import get_settings
 
 pytestmark = pytest.mark.anyio
 

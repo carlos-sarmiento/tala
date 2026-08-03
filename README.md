@@ -1,7 +1,7 @@
 # Tala
 
-Private, web-only habit and personal-metrics tracker. `habit-ledger` remains the stable
-technical identifier while the product is named **Tala**.
+Private, web-only habit and personal-metrics tracker. The product and all technical
+identifiers use **Tala**.
 
 The authoritative V1 specification is [the implementation brief](../docs/implementation-brief.md).
 
@@ -94,7 +94,7 @@ bunx playwright install chromium
 
 ## Security boundary
 
-The browser API requires `X-Habit-Ledger-Token`. Named bearer tokens created in Tala Settings can
+The browser API requires `X-Tala-Token`. Named bearer tokens created in Tala Settings can
 access the full REST API and can be revoked independently. MCP keeps its separate restricted bearer
 boundary.
 The Vite token is appropriate only for local development; production must place Tala

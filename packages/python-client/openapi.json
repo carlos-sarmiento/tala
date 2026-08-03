@@ -1933,7 +1933,7 @@
         "parameters": [
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -1944,7 +1944,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           }
         ],
@@ -1984,7 +1984,7 @@
         "parameters": [
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -1995,7 +1995,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           }
         ],
@@ -2053,7 +2053,7 @@
           },
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -2064,7 +2064,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           }
         ],
@@ -2095,7 +2095,7 @@
         "parameters": [
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -2106,7 +2106,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -2162,7 +2162,7 @@
         "parameters": [
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -2173,7 +2173,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -2247,7 +2247,7 @@
           },
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -2258,7 +2258,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -2313,7 +2313,7 @@
           },
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -2324,7 +2324,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -2388,7 +2388,7 @@
         "parameters": [
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -2399,7 +2399,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -2473,7 +2473,7 @@
           },
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -2484,7 +2484,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -2538,7 +2538,7 @@
         "parameters": [
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -2549,7 +2549,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -2601,7 +2601,7 @@
         "parameters": [
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -2612,7 +2612,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -2678,7 +2678,7 @@
           },
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -2689,7 +2689,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -2745,7 +2745,7 @@
         "parameters": [
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -2756,7 +2756,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -2820,7 +2820,7 @@
         "parameters": [
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -2831,7 +2831,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -2909,7 +2909,7 @@
           },
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -2920,7 +2920,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -2994,7 +2994,7 @@
           },
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -3005,7 +3005,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -3079,7 +3079,7 @@
           },
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -3090,7 +3090,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -3155,7 +3155,7 @@
           },
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -3166,7 +3166,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -3240,7 +3240,7 @@
           },
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -3251,7 +3251,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -3325,7 +3325,7 @@
           },
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -3336,7 +3336,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -3401,7 +3401,7 @@
           },
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -3412,7 +3412,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -3488,7 +3488,7 @@
           },
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -3499,7 +3499,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -3553,7 +3553,7 @@
         "parameters": [
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -3564,7 +3564,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -3630,7 +3630,7 @@
         "parameters": [
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -3641,7 +3641,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -3705,7 +3705,7 @@
         "parameters": [
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -3716,7 +3716,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -3772,7 +3772,7 @@
         "parameters": [
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -3783,7 +3783,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -3857,7 +3857,7 @@
           },
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -3868,7 +3868,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {
@@ -3952,7 +3952,7 @@
           },
           {
             "in": "header",
-            "name": "x-habit-ledger-token",
+            "name": "x-tala-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -3963,7 +3963,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Habit-Ledger-Token"
+              "title": "X-Tala-Token"
             }
           },
           {

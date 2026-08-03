@@ -31,7 +31,7 @@ from .services import (
     today_for_profile,
 )
 
-logger = logging.getLogger("habit_ledger.mcp.audit")
+logger = logging.getLogger("tala.mcp.audit")
 # MCP remains an authenticated protocol transport, but it is deliberately not part of
 # Tala's public REST/OpenAPI surface or generated API clients.
 router = APIRouter(

@@ -17,12 +17,12 @@ def _get_kwargs(
     section_id: UUID,
     *,
     body: SectionPatch,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
-    if not isinstance(x_habit_ledger_token, Unset):
-        headers["x-habit-ledger-token"] = x_habit_ledger_token
+    if not isinstance(x_tala_token, Unset):
+        headers["x-tala-token"] = x_tala_token
 
     if not isinstance(authorization, Unset):
         headers["authorization"] = authorization
@@ -77,14 +77,14 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: SectionPatch,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | SectionRead]:
     """Sections Patch
 
     Args:
         section_id (UUID):
-        x_habit_ledger_token (None | str | Unset):
+        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
         body (SectionPatch):
 
@@ -99,7 +99,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         section_id=section_id,
         body=body,
-        x_habit_ledger_token=x_habit_ledger_token,
+        x_tala_token=x_tala_token,
         authorization=authorization,
     )
 
@@ -115,14 +115,14 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     body: SectionPatch,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | SectionRead | None:
     """Sections Patch
 
     Args:
         section_id (UUID):
-        x_habit_ledger_token (None | str | Unset):
+        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
         body (SectionPatch):
 
@@ -138,7 +138,7 @@ def sync(
         section_id=section_id,
         client=client,
         body=body,
-        x_habit_ledger_token=x_habit_ledger_token,
+        x_tala_token=x_tala_token,
         authorization=authorization,
     ).parsed
 
@@ -148,14 +148,14 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: SectionPatch,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | SectionRead]:
     """Sections Patch
 
     Args:
         section_id (UUID):
-        x_habit_ledger_token (None | str | Unset):
+        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
         body (SectionPatch):
 
@@ -170,7 +170,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         section_id=section_id,
         body=body,
-        x_habit_ledger_token=x_habit_ledger_token,
+        x_tala_token=x_tala_token,
         authorization=authorization,
     )
 
@@ -184,14 +184,14 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     body: SectionPatch,
-    x_habit_ledger_token: None | str | Unset = UNSET,
+    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | SectionRead | None:
     """Sections Patch
 
     Args:
         section_id (UUID):
-        x_habit_ledger_token (None | str | Unset):
+        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
         body (SectionPatch):
 
@@ -208,7 +208,7 @@ async def asyncio(
             section_id=section_id,
             client=client,
             body=body,
-            x_habit_ledger_token=x_habit_ledger_token,
+            x_tala_token=x_tala_token,
             authorization=authorization,
         )
     ).parsed
