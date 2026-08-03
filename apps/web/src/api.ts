@@ -9,7 +9,6 @@ import type {
   EntryPayload,
   Habit,
   HabitInput,
-  ImportResult,
   Profile,
   Section,
   Stats,
@@ -129,11 +128,4 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   deleteChart: (id: string) => request<void>(`/api/charts/${id}`, { method: "DELETE" }),
-  exportJson: () => request<Record<string, unknown>>("/api/export/json"),
-  exportCsv: async () => (await rawRequest("/api/export/csv")).blob(),
-  importJson: (snapshot: Record<string, unknown>) =>
-    request<ImportResult>("/api/import/json", {
-      method: "POST",
-      body: JSON.stringify(snapshot),
-    }),
 };

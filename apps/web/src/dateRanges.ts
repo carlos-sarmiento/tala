@@ -95,6 +95,70 @@ export function useDateRange(
   };
 }
 
+// Inclusive maximum span for a custom range. Guards against multi-year fetches
+// that would render an enormous grid (see the entries query + virtualization).
+export const MAX_CUSTOM_RANGE_DAYS = 366;
+
+function toUtc(isoDate: string): number {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return Date.UTC(year, month - 1, day);
+}
+
+function inclusiveDayCount(from: string, to: string): number {
+  return Math.round((toUtc(to) - toUtc(from)) / 86_400_000) + 1;
+}
+
+export function validateCustomRange(
+  from: string,
+  to: string,
+  today: string,
+): string | undefined {
+  if (!from || !to) return "Choose both dates.";
+  if (from > to) return "Start date must be before end date.";
+  if (to > today) return "End date cannot be in the future.";
+  if (inclusiveDayCount(from, to) > MAX_CUSTOM_RANGE_DAYS) {
+    return `Choose a range of ${MAX_CUSTOM_RANGE_DAYS} days or fewer.`;
+  }
+  return undefined;
+}
+
+export type ChartRangeKind = "7d" | "30d" | "90d" | "365d" | "ytd" | "custom";
+
+// Resolve a chart's own window from its range_kind. Fixed presets end today and
+// look back a fixed number of days; "ytd" runs from Jan 1 of today's year.
+// "custom" has no stored dates, so it follows the dashboard's active range —
+// this is the documented semantic for charts without a self-contained window.
+export function resolveChartRange(
+  today: string,
+  rangeKind: ChartRangeKind,
+  dashboardRange: ResolvedDateRange,
+): ResolvedDateRange {
+  switch (rangeKind) {
+    case "7d":
+      return { from: addDays(today, -6), to: today };
+    case "30d":
+      return { from: addDays(today, -29), to: today };
+    case "90d":
+      return { from: addDays(today, -89), to: today };
+    case "365d":
+      return { from: addDays(today, -364), to: today };
+    case "ytd":
+      return { from: `${today.slice(0, 4)}-01-01`, to: today };
+    case "custom":
+    default:
+      return dashboardRange;
+  }
+}
+
+export const CHART_RANGE_OPTIONS: Array<{ value: ChartRangeKind; label: string }> = [
+  { value: "custom", label: "Dashboard range" },
+  { value: "7d", label: "Last 7 days" },
+  { value: "30d", label: "Last 30 days" },
+  { value: "90d", label: "Last 90 days" },
+  { value: "365d", label: "Last 365 days" },
+  { value: "ytd", label: "Year to date" },
+];
+
 export function formatDateRange(range: ResolvedDateRange): string {
   const from = new Date(`${range.from}T12:00:00Z`);
   const to = new Date(`${range.to}T12:00:00Z`);

@@ -2,11 +2,12 @@ import { Navigate, createRootRoute, createRoute, createRouter } from "@tanstack/
 import { lazy, Suspense } from "react";
 import { AppShell } from "./AppShell";
 import { GridPage } from "./GridPage";
+import { NotFound } from "./NotFound";
 import { TodayPage } from "./TodayPage";
 
 const DashboardPage = lazy(() => import("./DashboardPage").then((module) => ({ default: module.DashboardPage })));
 
-const rootRoute = createRootRoute({ component: AppShell });
+const rootRoute = createRootRoute({ component: AppShell, notFoundComponent: NotFound });
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",

@@ -8,7 +8,14 @@ import {
   type MouseEvent,
 } from "react";
 import { cellState, conditionalColor, formatCellValue, goalSatisfied } from "./gridModel";
+import { parseFlexibleTime } from "./timeParse";
 import type { Entry, EntryPayload, Habit, Profile } from "./types";
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  return target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT";
+}
 
 interface EntryCellProps {
   habit: Habit;
@@ -21,6 +28,7 @@ interface EntryCellProps {
   pending: boolean;
   error?: string;
   variant?: "grid" | "today";
+  style?: CSSProperties;
   onSave: (payload: EntryPayload | null) => Promise<void>;
 }
 function compactViewport(): boolean {
@@ -28,7 +36,7 @@ function compactViewport(): boolean {
 }
 
 export function EntryCell(props: EntryCellProps) {
-  const { habit, entry, date, today, profile, row, column, pending, error, variant = "grid", onSave } = props;
+  const { habit, entry, date, today, profile, row, column, pending, error, variant = "grid", style: placement, onSave } = props;
   const state = cellState(habit, entry, date, today);
   const goal = goalSatisfied(habit, entry);
   const [editing, setEditing] = useState(false);
@@ -39,12 +47,16 @@ export function EntryCell(props: EntryCellProps) {
   const [selectDraft, setSelectDraft] = useState<string[]>([]);
   const [validationError, setValidationError] = useState<string>();
   const inputRef = useRef<HTMLInputElement>(null);
+  const cancelledRef = useRef(false);
+  const clickTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const editable = state !== "excluded" && state !== "future";
   const value = formatCellValue(habit, entry, profile);
 
   useEffect(() => {
     if (editing && !compactViewport()) inputRef.current?.focus();
   }, [editing]);
+
+  useEffect(() => () => clearTimeout(clickTimerRef.current), []);
 
   function openDialog(mode: "value" | "note") {
     if (!editable || pending) return;
@@ -74,6 +86,7 @@ export function EntryCell(props: EntryCellProps) {
     }
     setDraft(entry?.numeric_value ?? entry?.time_value ?? "");
     setValidationError(undefined);
+    cancelledRef.current = false;
     setEditing(true);
   }
 
@@ -101,10 +114,18 @@ export function EntryCell(props: EntryCellProps) {
       inputRef.current?.focus();
       return;
     }
-    const payload =
-      habit.type === "numeric"
-        ? { numeric_value: normalized, note: entry?.note }
-        : { time_value: normalized, note: entry?.note };
+    let payload: EntryPayload;
+    if (habit.type === "numeric") {
+      payload = { numeric_value: normalized, note: entry?.note };
+    } else {
+      const parsed = parseFlexibleTime(normalized);
+      if (!parsed) {
+        setValidationError("Enter a time like 7:30, 730, or 7:30am");
+        inputRef.current?.focus();
+        return;
+      }
+      payload = { time_value: parsed, note: entry?.note };
+    }
     try {
       await onSave(payload);
       setEditing(false);
@@ -118,7 +139,7 @@ export function EntryCell(props: EntryCellProps) {
       if (dialogMode === "note") {
         await onSave(typedPayload(noteDraft.trim() || null));
       } else if (habit.type === "select") {
-        if (!selectDraft.length) await onSave(null);
+        if (!selectDraft.length) await onSave(noteDraft.trim() ? { note: noteDraft.trim() } : null);
         else await onSave({ selected_option_ids: selectDraft, note: noteDraft.trim() || null });
       } else {
         const normalized = draft.trim();
@@ -130,7 +151,12 @@ export function EntryCell(props: EntryCellProps) {
           }
           await onSave({ numeric_value: normalized, note: noteDraft.trim() || null });
         } else {
-          await onSave({ time_value: normalized, note: noteDraft.trim() || null });
+          const parsed = parseFlexibleTime(normalized);
+          if (!parsed) {
+            setValidationError("Enter a time like 7:30, 730, or 7:30am");
+            return;
+          }
+          await onSave({ time_value: parsed, note: noteDraft.trim() || null });
         }
       }
       setDialogMode(null);
@@ -192,7 +218,7 @@ export function EntryCell(props: EntryCellProps) {
       openDialog("note");
       return;
     }
-    if (event.key.toLowerCase() === "s" && editable) {
+    if (event.key.toLowerCase() === "s" && editable && !isEditableTarget(event.target)) {
       event.preventDefault();
       void onSave({ boolean_state: "skip", note: entry?.note }).catch(() => undefined);
       return;
@@ -209,7 +235,7 @@ export function EntryCell(props: EntryCellProps) {
       !event.ctrlKey &&
       !event.metaKey &&
       !event.altKey &&
-      !(event.target instanceof HTMLTextAreaElement)
+      !isEditableTarget(event.target)
     ) {
       event.preventDefault();
       void markSkipped(noteDraft);
@@ -217,7 +243,18 @@ export function EntryCell(props: EntryCellProps) {
   }
 
   function handleClick(event: MouseEvent<HTMLDivElement>) {
-    if ((event.target as HTMLElement).tagName !== "INPUT") beginEditing();
+    // Don't reset an in-progress inline edit when the padding/label is clicked,
+    // and let a double-click's note dialog win instead of also firing the
+    // single-click editor action.
+    if (editing || (event.target as HTMLElement).tagName === "INPUT" || event.detail > 1) return;
+    clearTimeout(clickTimerRef.current);
+    clickTimerRef.current = setTimeout(() => beginEditing(), 200);
+  }
+
+  function handleDoubleClick(event: MouseEvent<HTMLDivElement>) {
+    event.preventDefault();
+    clearTimeout(clickTimerRef.current);
+    openDialog("note");
   }
 
   const stateDescription =
@@ -236,6 +273,7 @@ export function EntryCell(props: EntryCellProps) {
   const ariaLabel = `${habit.name}, ${date}, ${stateDescription}${entry?.note ? ", has note" : ""}${pending ? ", saving" : ""}${error ? `, save failed: ${error}` : ""}`;
   const color = conditionalColor(habit, entry);
   const style = {
+    ...placement,
     "--habit-color": habit.color,
     ...(color ? { "--cell-band": color } : {}),
   } as CSSProperties;
@@ -258,10 +296,7 @@ export function EntryCell(props: EntryCellProps) {
         aria-disabled={!editable}
         title={`${ariaLabel}. Press N or double-click to edit note.`}
         onClick={handleClick}
-        onDoubleClick={(event) => {
-          event.preventDefault();
-          openDialog("note");
-        }}
+        onDoubleClick={handleDoubleClick}
         onContextMenu={(event) => {
           event.preventDefault();
           openDialog("note");
@@ -279,17 +314,20 @@ export function EntryCell(props: EntryCellProps) {
               aria-invalid={Boolean(validationError)}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key.toLowerCase() === "s" && !event.ctrlKey && !event.metaKey && !event.altKey) {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  void markSkipped();
-                  return;
-                }
                 if (event.key === "Enter") void commitInline();
-                if (event.key === "Escape") setEditing(false);
+                if (event.key === "Escape") {
+                  cancelledRef.current = true;
+                  setEditing(false);
+                }
                 event.stopPropagation();
               }}
-              onBlur={() => void commitInline()}
+              onBlur={() => {
+                if (cancelledRef.current) {
+                  cancelledRef.current = false;
+                  return;
+                }
+                void commitInline();
+              }}
             />
           </div>
         ) : (

@@ -3,6 +3,7 @@ import {
   DATE_RANGE_PRESETS,
   formatDateRange,
   presetDateRange,
+  validateCustomRange,
   type DateRangePreset,
   type DateRangeSelection,
   type ResolvedDateRange,
@@ -36,16 +37,9 @@ export function DateRangePicker({
   }, [selection, today]);
 
   function applyCustom() {
-    if (!from || !to) {
-      setError("Choose both dates.");
-      return;
-    }
-    if (from > to) {
-      setError("Start date must be before end date.");
-      return;
-    }
-    if (to > today) {
-      setError("End date cannot be in the future.");
+    const validation = validateCustomRange(from, to, today);
+    if (validation) {
+      setError(validation);
       return;
     }
     setError(undefined);

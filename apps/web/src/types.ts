@@ -200,12 +200,4 @@ export interface ChartInput {
   sort_order?: number;
 }
 
-export interface ImportResult {
-  imported_profiles: number;
-  imported_sections: number;
-  imported_habits: number;
-  imported_entries: number;
-  imported_charts: number;
-}
-
 export type Orientation = "timeline" | "overview";

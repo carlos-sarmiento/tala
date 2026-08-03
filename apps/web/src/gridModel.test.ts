@@ -88,6 +88,46 @@ describe("grid model", () => {
     expect(goalSatisfied(wake, entry({ numeric_value: null, time_value: "07:00" }))).toBe(false);
   });
 
+  it("classifies ordinary daytime time bands without a false midnight shift", () => {
+    const daytime = habit({
+      type: "time",
+      unit: null,
+      numeric_goal: null,
+      time_goal: null,
+      goal_operator: null,
+      conditional_styling_enabled: true,
+      conditional_bands: [
+        { id: "morning", color: "#dcfce7", upper_numeric: null, upper_time: "09:00", sort_order: 0 },
+        { id: "midday", color: "#fef9c3", upper_numeric: null, upper_time: "12:00", sort_order: 1 },
+        { id: "afternoon", color: "#fed7aa", upper_numeric: null, upper_time: "18:00", sort_order: 2 },
+        { id: "evening", color: "#fee2e2", upper_numeric: null, upper_time: null, sort_order: 3 },
+      ],
+    });
+    expect(conditionalColor(daytime, entry({ numeric_value: null, time_value: "08:00" }))).toBe("#dcfce7");
+    expect(conditionalColor(daytime, entry({ numeric_value: null, time_value: "13:00" }))).toBe("#fed7aa");
+    expect(conditionalColor(daytime, entry({ numeric_value: null, time_value: "20:00" }))).toBe("#fee2e2");
+  });
+
+  it("sorts bands by sort_order before matching", () => {
+    const unordered = habit({
+      type: "numeric",
+      conditional_styling_enabled: true,
+      conditional_bands: [
+        { id: "high", color: "#dcfce7", upper_numeric: null, upper_time: null, sort_order: 1 },
+        { id: "low", color: "#fee2e2", upper_numeric: "5", upper_time: null, sort_order: 0 },
+      ],
+    });
+    expect(conditionalColor(unordered, entry({ numeric_value: "3" }))).toBe("#fee2e2");
+    expect(conditionalColor(unordered, entry({ numeric_value: "9" }))).toBe("#dcfce7");
+  });
+
+  it("compares time goals by minutes, not string order", () => {
+    const wake = habit({ type: "time", unit: null, numeric_goal: null, time_goal: "9:30", goal_operator: "before" });
+    // String comparison would rate 10:00 < 9:30 (because "1" < "9"); minutes do not.
+    expect(goalSatisfied(wake, entry({ numeric_value: null, time_value: "10:00" }))).toBe(false);
+    expect(goalSatisfied(wake, entry({ numeric_value: null, time_value: "09:15" }))).toBe(true);
+  });
+
   it("orders post-midnight time bands after evening values", () => {
     const windDown = habit({
       type: "time",

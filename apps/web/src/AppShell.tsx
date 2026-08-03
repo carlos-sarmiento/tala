@@ -1,7 +1,24 @@
 import { Link, Outlet } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { api } from "./api";
+
+function subscribeOnline(callback: () => void) {
+  window.addEventListener("online", callback);
+  window.addEventListener("offline", callback);
+  return () => {
+    window.removeEventListener("online", callback);
+    window.removeEventListener("offline", callback);
+  };
+}
+
+function useOnline() {
+  return useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  );
+}
 
 const HabitManager = lazy(() => import("./HabitManager").then((module) => ({ default: module.HabitManager })));
 const SettingsPanel = lazy(() => import("./SettingsPanel").then((module) => ({ default: module.SettingsPanel })));
@@ -37,6 +54,8 @@ export function AppShell() {
   const [managerOpen, setManagerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const contextQuery = useQuery({ queryKey: ["context"], queryFn: api.context });
+  const online = useOnline();
+  const connected = online && !contextQuery.isError;
   useEffect(() => {
     document.documentElement.dataset.theme = contextQuery.data?.profile.theme ?? "system";
   }, [contextQuery.data?.profile.theme]);
@@ -48,7 +67,7 @@ export function AppShell() {
           <span>Tala</span>
         </Link>
         <Navigation />
-        <div className="header-actions"><button type="button" className="header-button" onClick={() => setManagerOpen(true)}>Habits</button><button type="button" className="icon-button" aria-label="Open settings" onClick={() => setSettingsOpen(true)}>⚙</button><div className="sync-status"><span aria-hidden="true">●</span> Connected</div></div>
+        <div className="header-actions"><button type="button" className="header-button" onClick={() => setManagerOpen(true)}>Habits</button><button type="button" className="icon-button" aria-label="Open settings" onClick={() => setSettingsOpen(true)}>⚙</button><div className={`sync-status${connected ? "" : " is-offline"}`} role="status"><span aria-hidden="true">●</span> {connected ? "Connected" : online ? "API error" : "Offline"}</div></div>
       </header>
       <main className="app-main">
         <Outlet />

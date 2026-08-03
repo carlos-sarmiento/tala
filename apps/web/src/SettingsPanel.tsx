@@ -1,17 +1,8 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "./api";
 import type { ApiTokenCreated } from "./types";
-
-function download(name: string, value: Blob) {
-  const url = URL.createObjectURL(value);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = name;
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
 
 export function SettingsPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const queryClient = useQueryClient();
@@ -21,19 +12,13 @@ export function SettingsPanel({ open, onOpenChange }: { open: boolean; onOpenCha
     queryFn: api.apiTokens,
     enabled: open,
   });
-  const [message, setMessage] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [timezoneDraft, setTimezoneDraft] = useState("");
   const [tokenName, setTokenName] = useState("");
   const [createdToken, setCreatedToken] = useState<ApiTokenCreated>();
   const [tokenMessage, setTokenMessage] = useState<string>();
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [copyMessage, setCopyMessage] = useState<string>();
   const profile = contextQuery.data?.profile;
-
-  useEffect(() => {
-    const theme = profile?.theme ?? "system";
-    document.documentElement.dataset.theme = theme;
-  }, [profile?.theme]);
 
   useEffect(() => {
     if (profile?.timezone) setTimezoneDraft(profile.timezone);
@@ -44,33 +29,20 @@ export function SettingsPanel({ open, onOpenChange }: { open: boolean; onOpenCha
     await queryClient.invalidateQueries({ queryKey: ["context"] });
   }
 
-  async function exportJson() {
-    const snapshot = await api.exportJson();
-    download(
-      `tala-backup-${new Date().toISOString().slice(0, 10)}.json`,
-      new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json" }),
-    );
-  }
-
-  async function importJson(file: File) {
-    setBusy(true);
-    setMessage(undefined);
+  async function copyToken(token: string) {
     try {
-      const snapshot = JSON.parse(await file.text()) as Record<string, unknown>;
-      const result = await api.importJson(snapshot);
-      await queryClient.invalidateQueries();
-      setMessage(`Restored ${result.imported_habits} habits and ${result.imported_entries} entries.`);
-    } catch (caught) {
-      setMessage(caught instanceof Error ? caught.message : "Unable to import backup");
-    } finally {
-      setBusy(false);
-      if (fileRef.current) fileRef.current.value = "";
+      if (!navigator.clipboard) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(token);
+      setCopyMessage("Copied to clipboard.");
+    } catch {
+      setCopyMessage("Couldn't copy — select the token above and copy it manually.");
     }
   }
 
   async function createApiToken() {
     setBusy(true);
     setTokenMessage(undefined);
+    setCopyMessage(undefined);
     try {
       const token = await api.createApiToken(tokenName);
       setCreatedToken(token);
@@ -102,6 +74,7 @@ export function SettingsPanel({ open, onOpenChange }: { open: boolean; onOpenCha
     if (!nextOpen) {
       setCreatedToken(undefined);
       setTokenMessage(undefined);
+      setCopyMessage(undefined);
       setTokenName("");
     }
     onOpenChange(nextOpen);
@@ -120,9 +93,8 @@ export function SettingsPanel({ open, onOpenChange }: { open: boolean; onOpenCha
               <label className="form-field"><span>Week starts</span><select value={profile.week_start} onChange={(event) => void updateProfile({ week_start: event.target.value })}><option value="monday">Monday</option><option value="sunday">Sunday</option><option value="saturday">Saturday</option></select></label>
               <label className="form-field"><span>Timezone</span><input value={timezoneDraft} onChange={(event) => setTimezoneDraft(event.target.value)} onBlur={() => { if (timezoneDraft !== profile.timezone) void updateProfile({ timezone: timezoneDraft }); }} /></label>
             </div></section>
-            <section className="settings-section"><h3>Your data</h3><p>JSON is a complete round-trippable backup. CSV is a flat, human-readable entry history.</p><div className="button-row"><button type="button" className="secondary-button" onClick={() => void exportJson()}>Export JSON</button><button type="button" className="secondary-button" onClick={async () => download("tala-entries.csv", await api.exportCsv())}>Export CSV</button><button type="button" className="primary-button" disabled={busy} onClick={() => fileRef.current?.click()}>Import JSON</button><input ref={fileRef} hidden type="file" accept="application/json,.json" onChange={(event) => { const file = event.target.files?.[0]; if (file) void importJson(file); }} /></div>{message && <p className="settings-message" role="status">{message}</p>}</section>
-            <section className="settings-section"><h3>API tokens</h3><p>Create named bearer tokens for Home Assistant, scripts, and other REST API clients. Tala shows each secret only once.</p><div className="token-create-row"><label className="form-field"><span>Token name</span><input value={tokenName} maxLength={120} placeholder="Home Assistant" onChange={(event) => setTokenName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && tokenName.trim()) void createApiToken(); }} /></label><button type="button" className="primary-button" disabled={busy || !tokenName.trim()} onClick={() => void createApiToken()}>Create token</button></div>{createdToken && <div className="created-token" role="status"><strong>Copy this token now</strong><code>{createdToken.token}</code><div className="button-row"><button type="button" className="secondary-button" onClick={() => void navigator.clipboard.writeText(createdToken.token)}>Copy</button><button type="button" className="secondary-button" onClick={() => setCreatedToken(undefined)}>Done</button></div></div>}<div className="token-list">{apiTokensQuery.data?.map((token) => <article key={token.id}><span><strong>{token.name}</strong><small><code>{token.token_prefix}…</code> · created {new Date(token.created_at).toLocaleDateString()}</small></span><button type="button" className="secondary-button danger-link" disabled={busy} onClick={() => void revokeApiToken(token.id, token.name)}>Revoke</button></article>)}{apiTokensQuery.data?.length === 0 && <p>No API tokens yet.</p>}</div>{tokenMessage && <p className="form-error" role="alert">{tokenMessage}</p>}</section>
-            <section className="settings-section"><h3>MCP</h3><p>Connect an MCP client to <code>{window.location.origin.replace(/:\d+$/, ":8000")}/mcp</code> with the server-side bearer token. MCP can read everything and can log, clear, and create—but cannot archive, delete, or reorder.</p></section>
+            <section className="settings-section"><h3>API tokens</h3><p>Create named bearer tokens for Home Assistant, scripts, and other REST API clients. Tala shows each secret only once.</p><div className="token-create-row"><label className="form-field"><span>Token name</span><input value={tokenName} maxLength={120} placeholder="Home Assistant" onChange={(event) => setTokenName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && tokenName.trim()) void createApiToken(); }} /></label><button type="button" className="primary-button" disabled={busy || !tokenName.trim()} onClick={() => void createApiToken()}>Create token</button></div>{createdToken && <div className="created-token" role="status"><strong>Copy this token now</strong><code>{createdToken.token}</code><div className="button-row"><button type="button" className="secondary-button" onClick={() => void copyToken(createdToken.token)}>Copy</button><button type="button" className="secondary-button" onClick={() => setCreatedToken(undefined)}>Done</button></div>{copyMessage && <p className="settings-message" role="status">{copyMessage}</p>}</div>}<div className="token-list">{apiTokensQuery.data?.map((token) => <article key={token.id}><span><strong>{token.name}</strong><small><code>{token.token_prefix}…</code> · created {new Date(token.created_at).toLocaleDateString()}</small></span><button type="button" className="secondary-button danger-link" disabled={busy} onClick={() => void revokeApiToken(token.id, token.name)}>Revoke</button></article>)}{apiTokensQuery.data?.length === 0 && <p>No API tokens yet.</p>}</div>{tokenMessage && <p className="form-error" role="alert">{tokenMessage}</p>}</section>
+            <section className="settings-section"><h3>MCP</h3><p>Connect an MCP client to <code>{window.location.origin}/mcp</code> with the server-side bearer token. MCP can read everything and can log, clear, and create—but cannot archive, delete, or reorder.</p></section>
           </div>}
         </Dialog.Content>
       </Dialog.Portal>

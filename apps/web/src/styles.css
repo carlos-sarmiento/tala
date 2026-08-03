@@ -157,6 +157,10 @@ a,
   font-size: 9px;
 }
 
+.sync-status.is-offline span {
+  color: var(--red);
+}
+
 .app-main {
   flex: 1;
   min-width: 0;
@@ -476,20 +480,18 @@ a,
   scrollbar-width: thin;
 }
 
-.grid-surface.timeline {
-  direction: rtl;
-}
-
-.grid-surface.timeline .timeline-table {
-  direction: ltr;
-}
-
 .timeline-table,
 .overview-table {
   display: grid;
   width: max-content;
   min-width: 100%;
   align-content: start;
+}
+
+/* Row wrappers exist only for ARIA (role="row"); cells place themselves into the
+   parent grid via explicit grid-column/grid-row, so the row box is transparent. */
+.grid-row {
+  display: contents;
 }
 
 .sticky-top {

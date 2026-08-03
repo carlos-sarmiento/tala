@@ -1,5 +1,12 @@
 import { weekdayIndex } from "./dates";
+import { sortByOrder } from "./ordering";
 import type { Entry, Habit, Profile } from "./types";
+
+function toMinutes(value: string): number | null {
+  const [hour, minute] = value.split(":").map(Number);
+  if (!Number.isInteger(hour) || !Number.isInteger(minute)) return null;
+  return hour * 60 + minute;
+}
 
 export type CellState =
   | "future"
@@ -31,39 +38,52 @@ export function goalSatisfied(habit: Habit, entry: Entry | undefined): boolean |
     if (habit.goal_operator === "at_most") return value <= goal;
   }
   if (habit.type === "time" && habit.time_goal !== null && entry.time_value !== null) {
-    if (habit.goal_operator === "before") return entry.time_value < habit.time_goal;
-    if (habit.goal_operator === "at") return entry.time_value === habit.time_goal;
-    if (habit.goal_operator === "after") return entry.time_value > habit.time_goal;
+    const value = toMinutes(entry.time_value);
+    const goal = toMinutes(habit.time_goal);
+    if (value === null || goal === null) return null;
+    if (habit.goal_operator === "before") return value < goal;
+    if (habit.goal_operator === "at") return value === goal;
+    if (habit.goal_operator === "after") return value > goal;
   }
   return null;
 }
 
 export function conditionalColor(habit: Habit, entry: Entry | undefined): string | undefined {
   if (!habit.conditional_styling_enabled || !entry) return undefined;
+  const bands = sortByOrder(habit.conditional_bands);
   if (entry.numeric_value !== null) {
     const value = Number(entry.numeric_value);
-    return habit.conditional_bands.find(
+    return bands.find(
       (band) => band.upper_numeric === null || value < Number(band.upper_numeric),
     )?.color;
   }
   if (entry.time_value !== null) {
-    const toMinutes = (value: string) => {
-      const [hour, minute] = value.split(":").map(Number);
-      return hour * 60 + minute;
-    };
-    const bounds = habit.conditional_bands
-      .map((band) => band.upper_time)
-      .filter((value): value is string => value !== null)
-      .map(toMinutes);
-    const crossesMidnight = bounds.some((value) => value >= 12 * 60);
-    const normalize = (value: string) => {
-      const raw = toMinutes(value);
-      return crossesMidnight && raw < 12 * 60 ? raw + 24 * 60 : raw;
-    };
-    const value = normalize(entry.time_value);
-    return habit.conditional_bands.find(
-      (band) => band.upper_time === null || value < normalize(band.upper_time),
-    )?.color;
+    const value = toMinutes(entry.time_value);
+    if (value === null) return undefined;
+    // Bounds are compared in sort_order. An overnight band set is detected only
+    // when the ordered bounds actually decrease (e.g. 23:00 then 01:00); a plain
+    // ascending daytime set is left untouched so ordinary bands classify right.
+    const rawBounds = bands.map((band) =>
+      band.upper_time === null ? null : toMinutes(band.upper_time),
+    );
+    const nonNull = rawBounds.filter((bound): bound is number => bound !== null);
+    const crossesMidnight = nonNull.some((bound, index) => index > 0 && bound < nonNull[index - 1]);
+    const normalizedValue = crossesMidnight && value < 12 * 60 ? value + 24 * 60 : value;
+    let previous = -Infinity;
+    const normalizedBounds = rawBounds.map((bound) => {
+      if (bound === null) return null;
+      let minutes = bound;
+      if (crossesMidnight) {
+        while (minutes <= previous) minutes += 24 * 60;
+        previous = minutes;
+      }
+      return minutes;
+    });
+    const index = bands.findIndex(
+      (_, position) =>
+        normalizedBounds[position] === null || normalizedValue < (normalizedBounds[position] as number),
+    );
+    return index === -1 ? undefined : bands[index].color;
   }
   return undefined;
 }

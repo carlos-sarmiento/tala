@@ -28,14 +28,16 @@ test("desktop timeline edits and skips a numeric value in place", async ({ page 
 
   await expect(water).toHaveAttribute("aria-label", /Water, .* 0 glasses/);
 
-  await water.click();
+  // Skip via the keyboard shortcut on the focused cell — "s" only skips when the
+  // target isn't an editable input (so it can still be typed into value fields).
+  await water.focus();
   const skipSaved = page.waitForResponse(
     (response) =>
       response.url().includes("/api/habits/") &&
       response.url().includes(`/entries/${today}`) &&
       response.request().method() === "PUT",
   );
-  await water.getByRole("textbox").press("s");
+  await water.press("s");
   expect((await skipSaved).ok()).toBe(true);
   await expect(water).toHaveAttribute("data-state", "skip");
   await expect(water).toHaveAttribute("aria-label", /Water, .* skipped/);
@@ -138,7 +140,8 @@ test("Pixel-sized overview uses the mobile time editor", async ({ page }, testIn
       response.url().includes(`/entries/${today}`) &&
       response.request().method() === "PUT",
   );
-  await dialog.getByLabel("Time of day").press("s");
+  // "s" skips from a non-input target in the dialog (the time input now keeps it).
+  await dialog.getByRole("button", { name: "Mark skipped" }).press("s");
   expect((await shortcutSkipped).ok()).toBe(true);
   await expect(wake).toHaveAttribute("data-state", "skip");
   await expect(page.getByRole("navigation", { name: "Primary navigation" }).last()).toBeVisible();
@@ -246,7 +249,7 @@ test("keyboard navigation, Boolean cycling, and network recovery preserve data",
   await expect(water).toHaveAttribute("aria-label", /0 glasses/);
 });
 
-test("dashboard, settings, exports, and accessibility are release-ready", async ({ page }, testInfo) => {
+test("dashboard, settings, and accessibility are release-ready", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chromium", "desktop release flow");
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
@@ -294,10 +297,6 @@ test("dashboard, settings, exports, and accessibility are release-ready", async 
   page.once("dialog", (dialog) => void dialog.accept());
   await tokenRow.getByRole("button", { name: "Revoke" }).click();
   await expect(tokenRow).toHaveCount(0);
-  const downloadPromise = page.waitForEvent("download");
-  await settings.getByRole("button", { name: "Export CSV" }).click();
-  const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe("tala-entries.csv");
   await settings.getByRole("button", { name: "Close settings" }).click();
 
   const results = await new AxeBuilder({ page }).analyze();
