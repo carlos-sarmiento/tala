@@ -36,14 +36,20 @@ RUN uv sync --frozen --no-dev
 
 COPY --from=web-build /app/apps/web/dist /app/static
 
-# Create data directory with world-writable permissions for arbitrary-UID compatibility
-# Allows any UID + GID combination to read, write, and execute
-RUN mkdir -p /var/lib/tala && chmod 777 /var/lib/tala
+# Arbitrary uid:gid support. The app tree must be readable and traversable by
+# any user (a+rX gives every directory the execute/traverse bit and every file
+# the read bit, preserving existing execute bits on the venv binaries), and the
+# data directory must be writable by any user. Together these let the container
+# run as whatever uid:gid the deployer designates — not only gid 0.
+RUN chmod -R a+rX /app \
+    && mkdir -p /var/lib/tala \
+    && chmod 1777 /var/lib/tala
 
 EXPOSE 8000
 
-# Default to a non-root user (arbitrary-UID safe: gid 0 allows any uid to access)
-USER 1000:0
+# Default to a non-root, non-zero gid so the image proves it needs neither root
+# nor gid 0. Deployers pin their own uid:gid; any value works.
+USER 1000:1000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)" || exit 1
