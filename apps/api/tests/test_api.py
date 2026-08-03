@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from copy import deepcopy
 from datetime import date, timedelta
 
 import httpx
@@ -295,7 +294,7 @@ async def test_select_entries_stats_and_charts(
     assert {chart["type"] for chart in charts.json()} == {"line", "heatmap", "span"}
 
 
-async def test_habit_management_and_backup_round_trip(
+async def test_habit_management_creates_select_habit(
     client: httpx.AsyncClient, proxy_headers: dict[str, str]
 ) -> None:
     sections = (await client.get("/api/sections", headers=proxy_headers)).json()
@@ -315,18 +314,6 @@ async def test_habit_management_and_backup_round_trip(
     )
     assert created.status_code == 201
     assert len(created.json()["select_options"]) == 2
-
-    snapshot = await client.get("/api/export/json", headers=proxy_headers)
-    csv_export = await client.get("/api/export/csv", headers=proxy_headers)
-    imported = await client.post("/api/import/json", headers=proxy_headers, json=snapshot.json())
-    assert snapshot.status_code == 200
-    assert snapshot.json()["version"] == 1
-    assert "api_tokens" not in snapshot.json()
-    assert csv_export.status_code == 200
-    assert "habit,date" not in csv_export.text
-    assert "date,habit_id,habit" in csv_export.text
-    assert imported.status_code == 200
-    assert imported.json()["imported_habits"] == len(snapshot.json()["habits"])
 
 
 async def test_habit_configuration_rejects_mismatched_goals_and_bands(
@@ -471,41 +458,6 @@ async def test_mcp_write_tools_and_invalid_calls(
     )
     assert invalid.json()["error"]["code"] == -32601
     assert "Unknown MCP tool" in invalid.json()["error"]["message"]
-
-
-async def test_backup_round_trip_and_invalid_import_rolls_back(
-    client: httpx.AsyncClient, proxy_headers: dict[str, str]
-) -> None:
-    before = (await client.get("/api/export/json", headers=proxy_headers)).json()
-    imported = await client.post("/api/import/json", headers=proxy_headers, json=before)
-    after = (await client.get("/api/export/json", headers=proxy_headers)).json()
-
-    assert imported.status_code == 200
-    for collection in ("profiles", "sections", "habits", "entries", "charts"):
-        assert after[collection] == before[collection]
-
-    corrupted = deepcopy(before)
-    corrupted["habits"][0]["section_id"] = "00000000-0000-0000-0000-000000000000"
-    rejected = await client.post("/api/import/json", headers=proxy_headers, json=corrupted)
-    restored = (await client.get("/api/export/json", headers=proxy_headers)).json()
-
-    assert rejected.status_code == 400
-    assert rejected.json()["code"] == "invalid_backup"
-    for collection in ("profiles", "sections", "habits", "entries", "charts"):
-        assert restored[collection] == before[collection]
-
-
-async def test_csv_includes_state_goal_result_and_notes(
-    client: httpx.AsyncClient, proxy_headers: dict[str, str]
-) -> None:
-    exported = await client.get("/api/export/csv", headers=proxy_headers)
-
-    assert exported.status_code == 200
-    header = exported.text.splitlines()[0]
-    assert "state" in header
-    assert "goal_met" in header
-    assert "note" in header
-    assert ",true," in exported.text or ",false," in exported.text
 
 
 async def test_reorder_habits_moves_habits_and_rejects_unknown_section(

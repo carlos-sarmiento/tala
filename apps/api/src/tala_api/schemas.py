@@ -414,11 +414,3 @@ class ChartRead(BaseModel):
     sort_order: int
     created_at: datetime
     updated_at: datetime
-
-
-class ImportResult(BaseModel):
-    imported_profiles: int
-    imported_sections: int
-    imported_habits: int
-    imported_entries: int
-    imported_charts: int

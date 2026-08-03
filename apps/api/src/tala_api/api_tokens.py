@@ -39,7 +39,7 @@ def create_api_token(
     record = ApiToken(
         name=payload.name,
         token_hash=hash_api_token(token),
-        token_prefix=token[:16],
+        token_prefix=token[:8],
     )
     session.add(record)
     try:

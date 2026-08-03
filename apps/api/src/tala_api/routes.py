@@ -2,14 +2,12 @@ from __future__ import annotations
 
 import uuid
 from datetime import date
-from typing import Any
 
-from fastapi import APIRouter, Body, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from .analytics import get_stats
 from .auth import require_api_access
-from .backup import export_csv, export_snapshot, import_snapshot
 from .database import get_session
 from .schemas import (
     ChartCreate,
@@ -23,7 +21,6 @@ from .schemas import (
     HabitPatch,
     HabitRead,
     HabitReorder,
-    ImportResult,
     ProfilePatch,
     ProfileRead,
     SectionCreate,
@@ -70,7 +67,6 @@ def context(session: Session = Depends(get_session)) -> ContextRead:
             "notes",
             "stats",
             "charts",
-            "backup",
             "mcp",
         ],
     )
@@ -267,24 +263,3 @@ def charts_patch(
 def charts_delete(chart_id: uuid.UUID, session: Session = Depends(get_session)) -> Response:
     delete_chart(session, chart_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
-
-
-@router.get("/export/json", tags=["data"], operation_id="export_json")
-def export_json(session: Session = Depends(get_session)) -> dict[str, Any]:
-    return export_snapshot(session)
-
-
-@router.get("/export/csv", tags=["data"], operation_id="export_csv")
-def export_csv_route(session: Session = Depends(get_session)) -> Response:
-    return Response(
-        content=export_csv(session),
-        media_type="text/csv",
-        headers={"Content-Disposition": 'attachment; filename="tala-entries.csv"'},
-    )
-
-
-@router.post("/import/json", response_model=ImportResult, tags=["data"], operation_id="import_json")
-def import_json(
-    snapshot: dict[str, Any] = Body(), session: Session = Depends(get_session)
-) -> ImportResult:
-    return import_snapshot(session, snapshot)

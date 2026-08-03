@@ -17,7 +17,7 @@ All planned V1 phases are implemented:
 - Habit/section creation, editing, ordering, archive, and restore.
 - Separate tracking and goal streaks, rates, perfect days, averages, and daily points.
 - Saved summary, heatmap, line, and paired-time Span charts with range filtering and ordering.
-- Versioned JSON round-trip backup/import and goal-aware CSV export.
+- File-level SQLite backup and restore on the `tala-data` volume.
 - Eleven authenticated MCP tools with an additive-only write boundary and audit logging.
 - Deterministic 28-day fixtures and a 200-habit × 2,000-day scale test.
 - Separate REST and MCP access boundaries.
@@ -103,7 +103,6 @@ trusted access proxy and keep the API service off the public network.
 Operational guides:
 
 - [Safe deployment and access-proxy contract](docs/deployment.md)
-- [Backup and restore](docs/backup-restore.md)
 - [SQLite to PostgreSQL migration](docs/sqlite-to-postgresql.md)
 
 Public API documentation for the active test deployment is available at

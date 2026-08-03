@@ -99,9 +99,11 @@ failures and retain access logs without recording authorization headers or reque
 Rotate the MCP bearer token independently whenever a client is retired or a token may have
 been disclosed.
 
-Create named API tokens in Tala Settings, copy each secret when it is shown, and revoke the token
-when its client is retired or its credentials may have been disclosed. Token hashes—not reusable
-secrets—are stored in the Tala database and backups do not export them.
+Create named API tokens in Tala Settings, copy each secret when it is shown,
+and revoke the token when its client is retired or its credentials may have been
+disclosed. Only token hashes—never the reusable secrets—are stored in the Tala
+database; a plaintext token is shown once at creation and never persisted, so a
+file-level backup of the SQLite database cannot leak a usable token.
 
 ## Published images
 
