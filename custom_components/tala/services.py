@@ -142,7 +142,10 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     schemas = {
         SERVICE_MARK_DONE: vol.Schema(_base_schema()),
         SERVICE_SET_NUMERIC: vol.Schema(
-            {**_base_schema(), vol.Required(ATTR_VALUE): vol.All(vol.Any(int, float, str), _numeric_validator)}
+            {
+                **_base_schema(),
+                vol.Required(ATTR_VALUE): vol.All(vol.Any(int, float, str), _numeric_validator),
+            }
         ),
         SERVICE_SET_TIME: vol.Schema({**_base_schema(), vol.Required(ATTR_VALUE): cv.time}),
         SERVICE_SET_SELECTION: vol.Schema(

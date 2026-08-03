@@ -54,7 +54,10 @@ class TalaOptionsFlow(OptionsFlow):
                     ): vol.All(str, cv.url),
                     vol.Optional(
                         CONF_STATS_DAYS,
-                        default=options.get(CONF_STATS_DAYS, self.config_entry.data.get(CONF_STATS_DAYS, DEFAULT_STATS_DAYS)),
+                        default=options.get(
+                            CONF_STATS_DAYS,
+                            self.config_entry.data.get(CONF_STATS_DAYS, DEFAULT_STATS_DAYS),
+                        ),
                     ): vol.All(vol.Coerce(int), vol.Range(min=7, max=365)),
                 }
             ),
