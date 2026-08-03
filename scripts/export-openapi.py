@@ -19,7 +19,7 @@ def main() -> None:
     sys.path.insert(0, str(repository_root / "apps" / "api" / "src"))
 
     os.environ.setdefault("TALA_DATABASE_URL", "sqlite:///:memory:")
-    os.environ.setdefault("TALA_WEB_ACCESS_TOKEN", "openapi-web-token-0123456789")
+    os.environ.setdefault("TALA_PROXY_BEARER_TOKEN", "openapi-proxy-token-0123456789")
     os.environ.setdefault("TALA_MCP_BEARER_TOKEN", "openapi-mcp-token-0123456789")
     os.environ.setdefault("TALA_CORS_ORIGINS", "[]")
     os.environ.setdefault("TALA_PROFILE_TIMEZONE", "UTC")

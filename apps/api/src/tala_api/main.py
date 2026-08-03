@@ -24,7 +24,7 @@ app.add_middleware(
     allow_origins=settings.cors_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "X-Tala-Token", "Authorization"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 

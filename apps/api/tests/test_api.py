@@ -39,20 +39,20 @@ async def test_openapi_schema_and_interactive_docs_are_public(client: httpx.Asyn
     assert "/api/openapi.json" in redoc.text
 
 
-async def test_browser_api_requires_access_token(client: httpx.AsyncClient) -> None:
+async def test_api_requires_bearer_token(client: httpx.AsyncClient) -> None:
     response = await client.get("/api/context")
     assert response.status_code == 401
     assert response.json()["code"] == "unauthorized"
 
 
 async def test_ui_can_create_list_use_and_revoke_multiple_api_tokens(
-    client: httpx.AsyncClient, web_headers: dict[str, str]
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
 ) -> None:
     first = await client.post(
-        "/api/access-tokens", headers=web_headers, json={"name": "Home Assistant"}
+        "/api/access-tokens", headers=proxy_headers, json={"name": "Home Assistant"}
     )
     second = await client.post(
-        "/api/access-tokens", headers=web_headers, json={"name": "Automation client"}
+        "/api/access-tokens", headers=proxy_headers, json={"name": "Automation client"}
     )
 
     assert first.status_code == 201
@@ -60,7 +60,7 @@ async def test_ui_can_create_list_use_and_revoke_multiple_api_tokens(
     assert first.json()["token"].startswith("tala_")
     assert second.json()["token"] != first.json()["token"]
 
-    listed = await client.get("/api/access-tokens", headers=web_headers)
+    listed = await client.get("/api/access-tokens", headers=proxy_headers)
     assert listed.status_code == 200
     assert {token["name"] for token in listed.json()} >= {
         "Home Assistant",
@@ -79,7 +79,7 @@ async def test_ui_can_create_list_use_and_revoke_multiple_api_tokens(
     assert token_management.status_code == 401
 
     revoked = await client.delete(
-        f"/api/access-tokens/{first.json()['id']}", headers=web_headers
+        f"/api/access-tokens/{first.json()['id']}", headers=proxy_headers
     )
     denied = await client.get("/api/context", headers=bearer_headers)
     still_allowed = await client.get(
@@ -91,13 +91,13 @@ async def test_ui_can_create_list_use_and_revoke_multiple_api_tokens(
 
 
 async def test_api_token_names_are_unique(
-    client: httpx.AsyncClient, web_headers: dict[str, str]
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
 ) -> None:
     first = await client.post(
-        "/api/access-tokens", headers=web_headers, json={"name": "Duplicate name"}
+        "/api/access-tokens", headers=proxy_headers, json={"name": "Duplicate name"}
     )
     duplicate = await client.post(
-        "/api/access-tokens", headers=web_headers, json={"name": "Duplicate name"}
+        "/api/access-tokens", headers=proxy_headers, json={"name": "Duplicate name"}
     )
 
     assert first.status_code == 201
@@ -107,17 +107,17 @@ async def test_api_token_names_are_unique(
 
 async def test_home_assistant_api_accepts_a_managed_api_token(
     client: httpx.AsyncClient,
-    web_headers: dict[str, str],
+    proxy_headers: dict[str, str],
     home_assistant_headers: dict[str, str],
 ) -> None:
     denied = await client.get("/api/home-assistant/snapshot")
-    browser_access = await client.get("/api/home-assistant/snapshot", headers=web_headers)
+    proxy_access = await client.get("/api/home-assistant/snapshot", headers=proxy_headers)
     allowed = await client.get(
         "/api/home-assistant/snapshot?stats_days=30", headers=home_assistant_headers
     )
 
     assert denied.status_code == 401
-    assert browser_access.status_code == 200
+    assert proxy_access.status_code == 200
     assert allowed.status_code == 200
     assert allowed.json()["stats_days"] == 30
     assert len(allowed.json()["habits"]) == 9
@@ -131,23 +131,23 @@ async def test_auth_can_be_disabled_only_by_explicit_deployment_setting(
     previous = settings.disable_auth
     settings.disable_auth = True
     try:
-        browser = await client.get("/api/context")
+        api = await client.get("/api/context")
         mcp = await client.get("/mcp")
     finally:
         settings.disable_auth = previous
 
-    assert browser.status_code == 200
+    assert api.status_code == 200
     assert mcp.status_code == 200
 
 
 async def test_seeded_context_and_entries(
-    client: httpx.AsyncClient, web_headers: dict[str, str]
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
 ) -> None:
-    context = await client.get("/api/context", headers=web_headers)
-    habits = await client.get("/api/habits", headers=web_headers)
+    context = await client.get("/api/context", headers=proxy_headers)
+    habits = await client.get("/api/habits", headers=proxy_headers)
     entries = await client.get(
         "/api/entries?from=2026-06-30&to=2026-07-27",
-        headers=web_headers,
+        headers=proxy_headers,
     )
 
     assert context.status_code == 200
@@ -160,20 +160,20 @@ async def test_seeded_context_and_entries(
 
 
 async def test_numeric_zero_and_time_normalization_persist(
-    client: httpx.AsyncClient, web_headers: dict[str, str]
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
 ) -> None:
-    habits = (await client.get("/api/habits", headers=web_headers)).json()
+    habits = (await client.get("/api/habits", headers=proxy_headers)).json()
     water_id = next(habit["id"] for habit in habits if habit["name"] == "Water")
     wake_id = next(habit["id"] for habit in habits if habit["name"] == "Wake up")
 
     zero = await client.put(
         f"/api/habits/{water_id}/entries/2026-07-27",
-        headers=web_headers,
+        headers=proxy_headers,
         json={"numeric_value": "0", "note": "intentional"},
     )
     wake = await client.put(
         f"/api/habits/{wake_id}/entries/2026-07-27",
-        headers=web_headers,
+        headers=proxy_headers,
         json={"time_value": "730"},
     )
 
@@ -185,18 +185,18 @@ async def test_numeric_zero_and_time_normalization_persist(
 
 
 async def test_repeated_entry_updates_are_last_write_wins(
-    client: httpx.AsyncClient, web_headers: dict[str, str]
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
 ) -> None:
-    habits = (await client.get("/api/habits", headers=web_headers)).json()
+    habits = (await client.get("/api/habits", headers=proxy_headers)).json()
     water_id = next(habit["id"] for habit in habits if habit["name"] == "Water")
     first = await client.put(
         f"/api/habits/{water_id}/entries/2026-07-26",
-        headers=web_headers,
+        headers=proxy_headers,
         json={"numeric_value": "7"},
     )
     second = await client.put(
         f"/api/habits/{water_id}/entries/2026-07-26",
-        headers=web_headers,
+        headers=proxy_headers,
         json={"numeric_value": "9"},
     )
 
@@ -207,14 +207,14 @@ async def test_repeated_entry_updates_are_last_write_wins(
 
 async def test_home_assistant_value_update_preserves_note_unless_explicitly_cleared(
     client: httpx.AsyncClient,
-    web_headers: dict[str, str],
+    proxy_headers: dict[str, str],
     home_assistant_headers: dict[str, str],
 ) -> None:
-    habits = (await client.get("/api/habits", headers=web_headers)).json()
+    habits = (await client.get("/api/habits", headers=proxy_headers)).json()
     water_id = next(habit["id"] for habit in habits if habit["name"] == "Water")
     initial = await client.put(
         f"/api/habits/{water_id}/entries/2026-07-24",
-        headers=web_headers,
+        headers=proxy_headers,
         json={"numeric_value": "7", "note": "keep me"},
     )
     updated = await client.patch(
@@ -237,13 +237,13 @@ async def test_home_assistant_value_update_preserves_note_unless_explicitly_clea
 
 
 async def test_excluded_weekday_rejects_write(
-    client: httpx.AsyncClient, web_headers: dict[str, str]
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
 ) -> None:
-    habits = (await client.get("/api/habits", headers=web_headers)).json()
+    habits = (await client.get("/api/habits", headers=proxy_headers)).json()
     exercise_id = next(habit["id"] for habit in habits if habit["name"] == "Exercise")
     response = await client.put(
         f"/api/habits/{exercise_id}/entries/2026-07-26",
-        headers=web_headers,
+        headers=proxy_headers,
         json={"boolean_state": "done"},
     )
     assert response.status_code == 409
@@ -261,18 +261,18 @@ async def test_mcp_boundary_is_separate(
 
 
 async def test_select_entries_stats_and_charts(
-    client: httpx.AsyncClient, web_headers: dict[str, str]
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
 ) -> None:
-    habits = (await client.get("/api/habits", headers=web_headers)).json()
+    habits = (await client.get("/api/habits", headers=proxy_headers)).json()
     mood = next(habit for habit in habits if habit["name"] == "Mood")
     great = next(option for option in mood["select_options"] if option["label"] == "Great")
     saved = await client.put(
         f"/api/habits/{mood['id']}/entries/2026-07-27",
-        headers=web_headers,
+        headers=proxy_headers,
         json={"selected_option_ids": [great["id"]], "note": "Strong day"},
     )
-    stats = await client.get("/api/stats?from=2026-06-30&to=2026-07-27", headers=web_headers)
-    charts = await client.get("/api/charts", headers=web_headers)
+    stats = await client.get("/api/stats?from=2026-06-30&to=2026-07-27", headers=proxy_headers)
+    charts = await client.get("/api/charts", headers=proxy_headers)
 
     assert saved.status_code == 200
     assert saved.json()["selected_option_ids"] == [great["id"]]
@@ -284,12 +284,12 @@ async def test_select_entries_stats_and_charts(
 
 
 async def test_habit_management_and_backup_round_trip(
-    client: httpx.AsyncClient, web_headers: dict[str, str]
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
 ) -> None:
-    sections = (await client.get("/api/sections", headers=web_headers)).json()
+    sections = (await client.get("/api/sections", headers=proxy_headers)).json()
     created = await client.post(
         "/api/habits",
-        headers=web_headers,
+        headers=proxy_headers,
         json={
             "section_id": sections[0]["id"],
             "name": "Energy",
@@ -304,9 +304,9 @@ async def test_habit_management_and_backup_round_trip(
     assert created.status_code == 201
     assert len(created.json()["select_options"]) == 2
 
-    snapshot = await client.get("/api/export/json", headers=web_headers)
-    csv_export = await client.get("/api/export/csv", headers=web_headers)
-    imported = await client.post("/api/import/json", headers=web_headers, json=snapshot.json())
+    snapshot = await client.get("/api/export/json", headers=proxy_headers)
+    csv_export = await client.get("/api/export/csv", headers=proxy_headers)
+    imported = await client.post("/api/import/json", headers=proxy_headers, json=snapshot.json())
     assert snapshot.status_code == 200
     assert snapshot.json()["version"] == 1
     assert "api_tokens" not in snapshot.json()
@@ -318,12 +318,12 @@ async def test_habit_management_and_backup_round_trip(
 
 
 async def test_habit_configuration_rejects_mismatched_goals_and_bands(
-    client: httpx.AsyncClient, web_headers: dict[str, str]
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
 ) -> None:
-    section = (await client.get("/api/sections", headers=web_headers)).json()[0]
+    section = (await client.get("/api/sections", headers=proxy_headers)).json()[0]
     invalid_goal = await client.post(
         "/api/habits",
-        headers=web_headers,
+        headers=proxy_headers,
         json={
             "section_id": section["id"],
             "name": "Invalid goal",
@@ -335,7 +335,7 @@ async def test_habit_configuration_rejects_mismatched_goals_and_bands(
     )
     invalid_bands = await client.post(
         "/api/habits",
-        headers=web_headers,
+        headers=proxy_headers,
         json={
             "section_id": section["id"],
             "name": "Invalid bands",
@@ -385,9 +385,9 @@ async def test_mcp_protocol_lists_and_calls_tools(
 async def test_mcp_write_tools_and_invalid_calls(
     client: httpx.AsyncClient,
     mcp_headers: dict[str, str],
-    web_headers: dict[str, str],
+    proxy_headers: dict[str, str],
 ) -> None:
-    habits = (await client.get("/api/habits", headers=web_headers)).json()
+    habits = (await client.get("/api/habits", headers=proxy_headers)).json()
     water = next(habit for habit in habits if habit["name"] == "Water")
     logged = await client.post(
         "/mcp",
@@ -424,7 +424,7 @@ async def test_mcp_write_tools_and_invalid_calls(
     )
     assert cleared.json()["result"]["structuredContent"]["cleared"] is True
 
-    sections = (await client.get("/api/sections", headers=web_headers)).json()
+    sections = (await client.get("/api/sections", headers=proxy_headers)).json()
     created = await client.post(
         "/mcp",
         headers=mcp_headers,
@@ -460,11 +460,11 @@ async def test_mcp_write_tools_and_invalid_calls(
 
 
 async def test_backup_round_trip_and_invalid_import_rolls_back(
-    client: httpx.AsyncClient, web_headers: dict[str, str]
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
 ) -> None:
-    before = (await client.get("/api/export/json", headers=web_headers)).json()
-    imported = await client.post("/api/import/json", headers=web_headers, json=before)
-    after = (await client.get("/api/export/json", headers=web_headers)).json()
+    before = (await client.get("/api/export/json", headers=proxy_headers)).json()
+    imported = await client.post("/api/import/json", headers=proxy_headers, json=before)
+    after = (await client.get("/api/export/json", headers=proxy_headers)).json()
 
     assert imported.status_code == 200
     for collection in ("profiles", "sections", "habits", "entries", "charts"):
@@ -472,8 +472,8 @@ async def test_backup_round_trip_and_invalid_import_rolls_back(
 
     corrupted = deepcopy(before)
     corrupted["habits"][0]["section_id"] = "00000000-0000-0000-0000-000000000000"
-    rejected = await client.post("/api/import/json", headers=web_headers, json=corrupted)
-    restored = (await client.get("/api/export/json", headers=web_headers)).json()
+    rejected = await client.post("/api/import/json", headers=proxy_headers, json=corrupted)
+    restored = (await client.get("/api/export/json", headers=proxy_headers)).json()
 
     assert rejected.status_code == 400
     assert rejected.json()["code"] == "invalid_backup"
@@ -482,9 +482,9 @@ async def test_backup_round_trip_and_invalid_import_rolls_back(
 
 
 async def test_csv_includes_state_goal_result_and_notes(
-    client: httpx.AsyncClient, web_headers: dict[str, str]
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
 ) -> None:
-    exported = await client.get("/api/export/csv", headers=web_headers)
+    exported = await client.get("/api/export/csv", headers=proxy_headers)
 
     assert exported.status_code == 200
     header = exported.text.splitlines()[0]

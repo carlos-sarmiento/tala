@@ -14,7 +14,7 @@ from tala_api_client.models.habit_read import HabitRead
 
 def test_generated_client_parses_context_and_shared_headers() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
-        assert request.headers["X-Tala-Token"] == "test-token"
+        assert request.headers["Authorization"] == "Bearer test-token"
         assert request.url.path == "/api/context"
         return httpx.Response(
             200,
@@ -33,7 +33,7 @@ def test_generated_client_parses_context_and_shared_headers() -> None:
 
     client = Client(
         base_url="https://tala.example.com",
-        headers={"X-Tala-Token": "test-token"},
+        headers={"Authorization": "Bearer test-token"},
         httpx_args={"transport": httpx.MockTransport(handler)},
     )
     result = get_context.sync(client=client)

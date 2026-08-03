@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const webToken = "playwright-web-token-0123456789";
+const proxyToken = "playwright-proxy-token-0123456789";
 const mcpToken = "playwright-mcp-token-0123456789";
 const databasePath = `/tmp/tala-playwright-${Date.now()}.db`;
 
@@ -33,7 +33,8 @@ export default defineConfig({
     {
       command:
         `env TALA_DATABASE_URL=sqlite:///${databasePath} ` +
-        `TALA_WEB_ACCESS_TOKEN=${webToken} ` +
+        `TALA_DISABLE_AUTH=true ` +
+        `TALA_PROXY_BEARER_TOKEN=${proxyToken} ` +
         `TALA_MCP_BEARER_TOKEN=${mcpToken} ` +
         `TALA_CORS_ORIGINS='["http://127.0.0.1:5173"]' ` +
         `TALA_PROFILE_TIMEZONE=America/Chicago ` +
@@ -44,9 +45,7 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command:
-        `env VITE_API_BASE_URL=http://127.0.0.1:8000 ` +
-        `VITE_API_TOKEN=${webToken} bun dev --host 127.0.0.1`,
+      command: `env VITE_API_BASE_URL=http://127.0.0.1:8000 bun dev --host 127.0.0.1`,
       url: "http://127.0.0.1:5173",
       reuseExistingServer: false,
       timeout: 120_000,

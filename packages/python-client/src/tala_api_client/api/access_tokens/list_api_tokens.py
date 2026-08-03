@@ -12,11 +12,11 @@ from ...types import UNSET, Response, Unset
 
 def _get_kwargs(
     *,
-    x_tala_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
-    if not isinstance(x_tala_token, Unset):
-        headers["x-tala-token"] = x_tala_token
+    if not isinstance(authorization, Unset):
+        headers["authorization"] = authorization
 
     _kwargs: dict[str, Any] = {
         "method": "get",
@@ -65,12 +65,12 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
-    x_tala_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | list[ApiTokenRead]]:
     """List Api Tokens
 
     Args:
-        x_tala_token (None | str | Unset):
+        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -81,7 +81,7 @@ def sync_detailed(
     """
 
     kwargs = _get_kwargs(
-        x_tala_token=x_tala_token,
+        authorization=authorization,
     )
 
     response = client.get_httpx_client().request(
@@ -94,12 +94,12 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
-    x_tala_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | list[ApiTokenRead] | None:
     """List Api Tokens
 
     Args:
-        x_tala_token (None | str | Unset):
+        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -111,19 +111,19 @@ def sync(
 
     return sync_detailed(
         client=client,
-        x_tala_token=x_tala_token,
+        authorization=authorization,
     ).parsed
 
 
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
-    x_tala_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | list[ApiTokenRead]]:
     """List Api Tokens
 
     Args:
-        x_tala_token (None | str | Unset):
+        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -134,7 +134,7 @@ async def asyncio_detailed(
     """
 
     kwargs = _get_kwargs(
-        x_tala_token=x_tala_token,
+        authorization=authorization,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -145,12 +145,12 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
-    x_tala_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | list[ApiTokenRead] | None:
     """List Api Tokens
 
     Args:
-        x_tala_token (None | str | Unset):
+        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -163,6 +163,6 @@ async def asyncio(
     return (
         await asyncio_detailed(
             client=client,
-            x_tala_token=x_tala_token,
+            authorization=authorization,
         )
     ).parsed

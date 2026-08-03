@@ -22,7 +22,7 @@ All planned V1 phases are implemented:
 - Versioned JSON round-trip backup/import and goal-aware CSV export.
 - Eleven authenticated MCP tools with an additive-only write boundary and audit logging.
 - Deterministic 28-day fixtures and a 200-habit × 2,000-day scale test.
-- Separate browser and MCP access boundaries.
+- Separate REST and MCP access boundaries.
 - HACS-compatible Home Assistant integration with habit devices, current-day sensors, windowed
   statistics, and device-targeted entry actions.
 - Desktop and Pixel-sized browser coverage.
@@ -94,12 +94,13 @@ bunx playwright install chromium
 
 ## Security boundary
 
-The browser API requires `X-Tala-Token`. Named bearer tokens created in Tala Settings can
-access the full REST API and can be revoked independently. MCP keeps its separate restricted bearer
-boundary.
-The Vite token is appropriate only for local development; production must place Tala
-behind a trusted access proxy and must not expose an embedded browser secret as the sole
-security control.
+Every authenticated HTTP client uses the standard `Authorization: Bearer ...` header. A trusted
+access proxy injects an internal proxy credential for browser requests after authenticating the
+human. Named bearer tokens created in Tala Settings access the full REST API and can be revoked
+independently. MCP keeps a separate restricted bearer credential.
+
+The browser bundle contains no authentication secret. Production must place Tala behind the
+trusted access proxy and keep the API service off the public network.
 
 Operational guides:
 

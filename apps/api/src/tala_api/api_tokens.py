@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .auth import hash_api_token, require_web_access
+from .auth import hash_api_token, require_proxy_access
 from .database import get_session
 from .errors import ApplicationError
 from .models import ApiToken
@@ -16,7 +16,7 @@ from .schemas import ApiTokenCreate, ApiTokenCreated, ApiTokenRead
 
 router = APIRouter(
     prefix="/api/access-tokens",
-    dependencies=[Depends(require_web_access)],
+    dependencies=[Depends(require_proxy_access)],
     tags=["access-tokens"],
 )
 

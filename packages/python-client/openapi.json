@@ -1933,7 +1933,7 @@
         "parameters": [
           {
             "in": "header",
-            "name": "x-tala-token",
+            "name": "authorization",
             "required": false,
             "schema": {
               "anyOf": [
@@ -1944,7 +1944,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Tala-Token"
+              "title": "Authorization"
             }
           }
         ],
@@ -1984,7 +1984,7 @@
         "parameters": [
           {
             "in": "header",
-            "name": "x-tala-token",
+            "name": "authorization",
             "required": false,
             "schema": {
               "anyOf": [
@@ -1995,7 +1995,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Tala-Token"
+              "title": "Authorization"
             }
           }
         ],
@@ -2053,7 +2053,7 @@
           },
           {
             "in": "header",
-            "name": "x-tala-token",
+            "name": "authorization",
             "required": false,
             "schema": {
               "anyOf": [
@@ -2064,7 +2064,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Tala-Token"
+              "title": "Authorization"
             }
           }
         ],
@@ -2093,22 +2093,6 @@
       "get": {
         "operationId": "list_charts",
         "parameters": [
-          {
-            "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
-            }
-          },
           {
             "in": "header",
             "name": "authorization",
@@ -2160,22 +2144,6 @@
       "post": {
         "operationId": "create_chart",
         "parameters": [
-          {
-            "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
-            }
-          },
           {
             "in": "header",
             "name": "authorization",
@@ -2247,22 +2215,6 @@
           },
           {
             "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
-            }
-          },
-          {
-            "in": "header",
             "name": "authorization",
             "required": false,
             "schema": {
@@ -2309,22 +2261,6 @@
               "format": "uuid",
               "title": "Chart Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
             }
           },
           {
@@ -2386,22 +2322,6 @@
       "get": {
         "operationId": "get_context",
         "parameters": [
-          {
-            "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
-            }
-          },
           {
             "in": "header",
             "name": "authorization",
@@ -2473,22 +2393,6 @@
           },
           {
             "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
-            }
-          },
-          {
-            "in": "header",
             "name": "authorization",
             "required": false,
             "schema": {
@@ -2538,22 +2442,6 @@
         "parameters": [
           {
             "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
-            }
-          },
-          {
-            "in": "header",
             "name": "authorization",
             "required": false,
             "schema": {
@@ -2599,22 +2487,6 @@
       "get": {
         "operationId": "export_json",
         "parameters": [
-          {
-            "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
-            }
-          },
           {
             "in": "header",
             "name": "authorization",
@@ -2678,22 +2550,6 @@
           },
           {
             "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
-            }
-          },
-          {
-            "in": "header",
             "name": "authorization",
             "required": false,
             "schema": {
@@ -2743,22 +2599,6 @@
       "post": {
         "operationId": "create_habit",
         "parameters": [
-          {
-            "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
-            }
-          },
           {
             "in": "header",
             "name": "authorization",
@@ -2818,22 +2658,6 @@
       "post": {
         "operationId": "reorder_habits",
         "parameters": [
-          {
-            "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
-            }
-          },
           {
             "in": "header",
             "name": "authorization",
@@ -2909,22 +2733,6 @@
           },
           {
             "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
-            }
-          },
-          {
-            "in": "header",
             "name": "authorization",
             "required": false,
             "schema": {
@@ -2990,22 +2798,6 @@
               "format": "uuid",
               "title": "Habit Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
             }
           },
           {
@@ -3079,22 +2871,6 @@
           },
           {
             "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
-            }
-          },
-          {
-            "in": "header",
             "name": "authorization",
             "required": false,
             "schema": {
@@ -3151,22 +2927,6 @@
               "format": "date",
               "title": "Local Date",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
             }
           },
           {
@@ -3240,22 +3000,6 @@
           },
           {
             "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
-            }
-          },
-          {
-            "in": "header",
             "name": "authorization",
             "required": false,
             "schema": {
@@ -3325,22 +3069,6 @@
           },
           {
             "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
-            }
-          },
-          {
-            "in": "header",
             "name": "authorization",
             "required": false,
             "schema": {
@@ -3397,22 +3125,6 @@
               "format": "date",
               "title": "Local Date",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
             }
           },
           {
@@ -3488,22 +3200,6 @@
           },
           {
             "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
-            }
-          },
-          {
-            "in": "header",
             "name": "authorization",
             "required": false,
             "schema": {
@@ -3551,22 +3247,6 @@
       "post": {
         "operationId": "import_json",
         "parameters": [
-          {
-            "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
-            }
-          },
           {
             "in": "header",
             "name": "authorization",
@@ -3630,22 +3310,6 @@
         "parameters": [
           {
             "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
-            }
-          },
-          {
-            "in": "header",
             "name": "authorization",
             "required": false,
             "schema": {
@@ -3705,22 +3369,6 @@
         "parameters": [
           {
             "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
-            }
-          },
-          {
-            "in": "header",
             "name": "authorization",
             "required": false,
             "schema": {
@@ -3770,22 +3418,6 @@
       "post": {
         "operationId": "create_section",
         "parameters": [
-          {
-            "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
-            }
-          },
           {
             "in": "header",
             "name": "authorization",
@@ -3853,22 +3485,6 @@
               "format": "uuid",
               "title": "Section Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
             }
           },
           {
@@ -3948,22 +3564,6 @@
               "format": "date",
               "title": "To",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "x-tala-token",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Tala-Token"
             }
           },
           {

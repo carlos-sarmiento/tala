@@ -7,9 +7,7 @@ RUN bun install --frozen-lockfile
 
 COPY apps/web ./apps/web
 ARG VITE_API_BASE_URL=""
-ARG VITE_API_TOKEN=""
-ENV VITE_API_BASE_URL=$VITE_API_BASE_URL \
-    VITE_API_TOKEN=$VITE_API_TOKEN
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 RUN bun --cwd apps/web build
 
 FROM nginx:1.29-alpine

@@ -26,39 +26,37 @@ def bearer_token(authorization: str | None) -> str | None:
     return None
 
 
-def require_web_access(x_tala_token: str | None = Header(default=None)) -> None:
+def require_proxy_access(authorization: str | None = Header(default=None)) -> None:
     settings = get_settings()
     if settings.disable_auth:
         return
-    expected = settings.web_access_token
-    if x_tala_token is None or not hmac.compare_digest(x_tala_token, expected):
-        raise ApplicationError("Browser access token is missing or invalid", "unauthorized", 401)
+    token = bearer_token(authorization)
+    if token is None or not hmac.compare_digest(token, settings.proxy_bearer_token):
+        raise ApplicationError("Proxy bearer token is missing or invalid", "unauthorized", 401)
 
 
 def require_api_access(
-    x_tala_token: str | None = Header(default=None),
     authorization: str | None = Header(default=None),
     session: Session = Depends(get_session),
 ) -> None:
     settings = get_settings()
     if settings.disable_auth:
         return
-    if x_tala_token is not None and hmac.compare_digest(
-        x_tala_token, settings.web_access_token
-    ):
-        return
     token = bearer_token(authorization)
-    if token is not None:
-        token_hash = hash_api_token(token)
-        if session.scalar(select(ApiToken.id).where(ApiToken.token_hash == token_hash)) is not None:
-            return
-    raise ApplicationError("API token is missing or invalid", "unauthorized", 401)
+    if token is None:
+        raise ApplicationError("API bearer token is missing or invalid", "unauthorized", 401)
+    if hmac.compare_digest(token, settings.proxy_bearer_token):
+        return
+    token_hash = hash_api_token(token)
+    if session.scalar(select(ApiToken.id).where(ApiToken.token_hash == token_hash)) is not None:
+        return
+    raise ApplicationError("API bearer token is missing or invalid", "unauthorized", 401)
 
 
 def require_mcp_access(authorization: str | None = Header(default=None)) -> None:
     settings = get_settings()
     if settings.disable_auth:
         return
-    expected = f"Bearer {settings.mcp_bearer_token}"
-    if authorization is None or not hmac.compare_digest(authorization, expected):
+    token = bearer_token(authorization)
+    if token is None or not hmac.compare_digest(token, settings.mcp_bearer_token):
         raise ApplicationError("MCP bearer token is missing or invalid", "unauthorized", 401)

@@ -2,8 +2,6 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { formatDateRange, presetDateRange } from "../src/dateRanges";
 
-const webAccessHeaders = { "X-Tala-Token": "playwright-web-token-0123456789" };
-
 test("desktop timeline edits and skips a numeric value in place", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-chromium", "desktop interaction");
   await page.goto("/");
@@ -255,9 +253,7 @@ test("dashboard, settings, exports, and accessibility are release-ready", async 
   await expect(page.getByText("Steps trend")).toBeVisible();
   await expect(page.getByText("Sleep window")).toBeVisible();
 
-  const contextResponse = await page.request.get("http://127.0.0.1:8000/api/context", {
-    headers: webAccessHeaders,
-  });
+  const contextResponse = await page.request.get("http://127.0.0.1:8000/api/context");
   const today = (await contextResponse.json()).today as string;
   await page.getByRole("button", { name: "14D", exact: true }).click();
   await expect(page.locator(".date-range-picker .range-label")).toHaveText(

@@ -14,11 +14,11 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     *,
     body: ApiTokenCreate,
-    x_tala_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
-    if not isinstance(x_tala_token, Unset):
-        headers["x-tala-token"] = x_tala_token
+    if not isinstance(authorization, Unset):
+        headers["authorization"] = authorization
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -67,12 +67,12 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: ApiTokenCreate,
-    x_tala_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> Response[ApiTokenCreated | HTTPValidationError]:
     """Create Api Token
 
     Args:
-        x_tala_token (None | str | Unset):
+        authorization (None | str | Unset):
         body (ApiTokenCreate):
 
     Raises:
@@ -85,7 +85,7 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         body=body,
-        x_tala_token=x_tala_token,
+        authorization=authorization,
     )
 
     response = client.get_httpx_client().request(
@@ -99,12 +99,12 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     body: ApiTokenCreate,
-    x_tala_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> ApiTokenCreated | HTTPValidationError | None:
     """Create Api Token
 
     Args:
-        x_tala_token (None | str | Unset):
+        authorization (None | str | Unset):
         body (ApiTokenCreate):
 
     Raises:
@@ -118,7 +118,7 @@ def sync(
     return sync_detailed(
         client=client,
         body=body,
-        x_tala_token=x_tala_token,
+        authorization=authorization,
     ).parsed
 
 
@@ -126,12 +126,12 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: ApiTokenCreate,
-    x_tala_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> Response[ApiTokenCreated | HTTPValidationError]:
     """Create Api Token
 
     Args:
-        x_tala_token (None | str | Unset):
+        authorization (None | str | Unset):
         body (ApiTokenCreate):
 
     Raises:
@@ -144,7 +144,7 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         body=body,
-        x_tala_token=x_tala_token,
+        authorization=authorization,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -156,12 +156,12 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     body: ApiTokenCreate,
-    x_tala_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> ApiTokenCreated | HTTPValidationError | None:
     """Create Api Token
 
     Args:
-        x_tala_token (None | str | Unset):
+        authorization (None | str | Unset):
         body (ApiTokenCreate):
 
     Raises:
@@ -176,6 +176,6 @@ async def asyncio(
         await asyncio_detailed(
             client=client,
             body=body,
-            x_tala_token=x_tala_token,
+            authorization=authorization,
         )
     ).parsed

@@ -16,7 +16,7 @@ DATABASE_PATH = API_ROOT / "test-tala.db"
 DATABASE_URL = os.environ.get("TALA_TEST_DATABASE_URL", f"sqlite:///{DATABASE_PATH}")
 
 os.environ["TALA_DATABASE_URL"] = DATABASE_URL
-os.environ["TALA_WEB_ACCESS_TOKEN"] = "test-web-token-0123456789"
+os.environ["TALA_PROXY_BEARER_TOKEN"] = "test-proxy-token-0123456789"
 os.environ["TALA_MCP_BEARER_TOKEN"] = "test-mcp-token-0123456789"
 os.environ["TALA_CORS_ORIGINS"] = '["http://localhost:5173"]'
 os.environ["TALA_PROFILE_TIMEZONE"] = "America/Chicago"
@@ -51,8 +51,8 @@ async def client(migrated_database: None) -> AsyncIterator[httpx.AsyncClient]:
 
 
 @pytest.fixture
-def web_headers() -> dict[str, str]:
-    return {"X-Tala-Token": "test-web-token-0123456789"}
+def proxy_headers() -> dict[str, str]:
+    return {"Authorization": "Bearer test-proxy-token-0123456789"}
 
 
 @pytest.fixture
@@ -62,11 +62,11 @@ def mcp_headers() -> dict[str, str]:
 
 @pytest.fixture
 async def home_assistant_headers(
-    client: httpx.AsyncClient, web_headers: dict[str, str]
+    client: httpx.AsyncClient, proxy_headers: dict[str, str]
 ) -> dict[str, str]:
     response = await client.post(
         "/api/access-tokens",
-        headers=web_headers,
+        headers=proxy_headers,
         json={"name": f"Home Assistant {uuid.uuid4()}"},
     )
     assert response.status_code == 201

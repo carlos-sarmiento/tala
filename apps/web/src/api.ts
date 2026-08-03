@@ -16,7 +16,6 @@ import type {
 } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
-const API_TOKEN = import.meta.env.VITE_API_TOKEN ?? "";
 
 export class ApiError extends Error {
   constructor(
@@ -53,7 +52,6 @@ export function problemMessage(detail: unknown, fallback: string): string {
 function headers(init?: RequestInit): HeadersInit {
   return {
     "Content-Type": "application/json",
-    "X-Tala-Token": API_TOKEN,
     ...init?.headers,
   };
 }

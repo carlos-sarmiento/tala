@@ -17,13 +17,9 @@ def _get_kwargs(
     habit_id: UUID,
     *,
     body: HabitPatch,
-    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
-    if not isinstance(x_tala_token, Unset):
-        headers["x-tala-token"] = x_tala_token
-
     if not isinstance(authorization, Unset):
         headers["authorization"] = authorization
 
@@ -77,14 +73,12 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: HabitPatch,
-    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | HabitRead]:
     """Habits Patch
 
     Args:
         habit_id (UUID):
-        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
         body (HabitPatch):
 
@@ -99,7 +93,6 @@ def sync_detailed(
     kwargs = _get_kwargs(
         habit_id=habit_id,
         body=body,
-        x_tala_token=x_tala_token,
         authorization=authorization,
     )
 
@@ -115,14 +108,12 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     body: HabitPatch,
-    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | HabitRead | None:
     """Habits Patch
 
     Args:
         habit_id (UUID):
-        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
         body (HabitPatch):
 
@@ -138,7 +129,6 @@ def sync(
         habit_id=habit_id,
         client=client,
         body=body,
-        x_tala_token=x_tala_token,
         authorization=authorization,
     ).parsed
 
@@ -148,14 +138,12 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: HabitPatch,
-    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | HabitRead]:
     """Habits Patch
 
     Args:
         habit_id (UUID):
-        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
         body (HabitPatch):
 
@@ -170,7 +158,6 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         habit_id=habit_id,
         body=body,
-        x_tala_token=x_tala_token,
         authorization=authorization,
     )
 
@@ -184,14 +171,12 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     body: HabitPatch,
-    x_tala_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | HabitRead | None:
     """Habits Patch
 
     Args:
         habit_id (UUID):
-        x_tala_token (None | str | Unset):
         authorization (None | str | Unset):
         body (HabitPatch):
 
@@ -208,7 +193,6 @@ async def asyncio(
             habit_id=habit_id,
             client=client,
             body=body,
-            x_tala_token=x_tala_token,
             authorization=authorization,
         )
     ).parsed
