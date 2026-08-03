@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 from .api_tokens import router as api_tokens_router
@@ -10,6 +11,7 @@ from .errors import ApplicationError
 from .home_assistant import router as home_assistant_router
 from .mcp import router as mcp_router
 from .routes import router as api_router
+from .static import SpaStaticFiles
 
 settings = get_settings()
 app = FastAPI(
@@ -52,3 +54,8 @@ app.include_router(api_router)
 app.include_router(home_assistant_router)
 app.include_router(api_tokens_router)
 app.include_router(mcp_router)
+
+app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+if settings.static_dir:
+    app.mount("/", SpaStaticFiles(directory=settings.static_dir, html=True), name="spa")

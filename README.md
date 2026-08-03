@@ -82,9 +82,9 @@ CI rejects contract or generated-source drift. When `openapi.json` changes on `m
 Actions automatically builds and publishes a calendar-versioned release to the Python
 registry. See [the Python client guide](docs/python-client.md).
 
-Every `main` push also publishes `tala-api` and `tala-web` container images tagged with `latest`,
-the full commit SHA, and the shared `vYYYY.MM.DD` calendar release tag (with `-1`, `-2`, and so on
-for later releases on the same day).
+Every `main` push also publishes the `tala` container image tagged with
+`latest`, the full commit SHA, and the shared `vYYYY.MM.DD` calendar release
+tag (with `-1`, `-2`, and so on for later releases on the same day).
 
 Playwright's Chromium runtime can be installed with:
 
@@ -112,9 +112,10 @@ Public API documentation for the active test deployment is available at
 `https://tala.example.com/api/docs`, with the OpenAPI schema at
 `https://tala.example.com/api/openapi.json`.
 
-The active test deployment for `tala.example.com` is defined in `deploy/`. It uses two
-containers, a persistent `tala-data` volume, routing-only Traefik Docker labels, and an
-explicit deployment flag that disables application auth in this test environment.
+The active test deployment for `tala.example.com` is defined in `deploy/`.
+It uses a single container serving the API, MCP, and web client, a persistent
+`tala-data` volume, routing-only Traefik Docker labels, and an explicit
+deployment flag that disables application auth in this test environment.
 
 ## Repository layout
 

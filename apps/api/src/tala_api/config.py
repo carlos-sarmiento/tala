@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     mcp_bearer_token: str = Field(min_length=16)
     cors_origins: list[str]
     profile_timezone: str
+    static_dir: str | None = None
 
 
 @lru_cache

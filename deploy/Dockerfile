@@ -1,8 +1,21 @@
+FROM oven/bun:1.3.14-alpine AS web-build
+
+WORKDIR /app
+COPY package.json bun.lock ./
+COPY apps/web/package.json ./apps/web/package.json
+RUN bun install --frozen-lockfile
+
+COPY apps/web ./apps/web
+ARG VITE_API_BASE_URL=""
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+RUN bun --cwd apps/web build
+
 FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
 
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
-    PATH="/app/.venv/bin:$PATH"
+    PATH="/app/.venv/bin:$PATH" \
+    TALA_STATIC_DIR=/app/static
 
 WORKDIR /app
 
@@ -13,6 +26,8 @@ COPY apps/api/alembic.ini ./alembic.ini
 COPY apps/api/alembic ./alembic
 COPY apps/api/src ./src
 RUN uv sync --frozen --no-dev
+
+COPY --from=web-build /app/apps/web/dist /app/static
 
 EXPOSE 8000
 

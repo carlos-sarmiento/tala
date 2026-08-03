@@ -7,10 +7,11 @@ endpoint must never be exposed as an unauthenticated public application.
 
 The active instance is `https://tala.example.com`. It is deployed from `deploy/` as:
 
-- `tala-web`: Nginx serving the Vite production build;
-- `tala-api`: FastAPI, Alembic, SQLAlchemy, SQLite, and MCP;
+- `tala`: a single container running FastAPI, Alembic, SQLAlchemy, SQLite,
+  and MCP, and serving the built Vite web client from the same process;
 - `tala-data`: persistent Docker volume mounted at `/var/lib/tala`;
-- Traefik Docker-label routers for web, `/api`, and `/mcp`.
+- one Traefik Docker-label router matching the host and forwarding
+  everything to port `8000`.
 
 This instance is an explicitly unauthenticated test environment. Its Traefik labels contain
 only routing/service configuration, and the API runs with `TALA_DISABLE_AUTH=true`.
@@ -58,11 +59,11 @@ TALA_CORS_ORIGINS=["https://tala.example.com"]
 TALA_PROFILE_TIMEZONE=America/Chicago
 ```
 
-Build the browser with its public API origin:
-
-```dotenv
-VITE_API_BASE_URL=https://tala.example.com
-```
+The container image builds the browser bundle with an empty
+`VITE_API_BASE_URL`, so every frontend request is a relative same-origin
+`/api/...` URL. Set `TALA_STATIC_DIR` to the built web bundle directory to
+have the API serve it (the image sets `/app/static`); leave it unset in
+development, where the Vite dev server runs separately.
 
 Run migrations before starting the API:
 
@@ -104,12 +105,12 @@ secrets—are stored in the Tala database and backups do not export them.
 
 ## Published images
 
-Every push to `main` publishes both images to the container registry:
+Every push to `main` publishes one image to the container registry:
 
-- `ghcr.io/carlos-sarmiento/tala-api`
-- `ghcr.io/carlos-sarmiento/tala-web`
+- `ghcr.io/carlos-sarmiento/tala`
 
-Each image receives three tags: `latest`, the full Git commit SHA, and the shared calendar release
-tag. The first release on a Chicago-local date is `vYYYY.MM.DD`; later releases that day append
-`-1`, `-2`, and so on. When the OpenAPI contract also changes, the Python client shares the same
-Git calendar release tag and maps it to a PEP 440 package version.
+The image receives three tags: `latest`, the full Git commit SHA, and the
+shared calendar release tag. The first release on a Chicago-local date is
+`vYYYY.MM.DD`; later releases that day append `-1`, `-2`, and so on. When the
+OpenAPI contract also changes, the Python client shares the same Git calendar
+release tag and maps it to a PEP 440 package version.
