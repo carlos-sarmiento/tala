@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Synchronize Home Assistant translations from strings.json."""
 
-from pathlib import Path
 import shutil
+from pathlib import Path
 
 
 def main() -> None:
