@@ -18,10 +18,14 @@ def _get_kwargs(
     *,
     body: HabitPatch,
     x_habit_ledger_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(x_habit_ledger_token, Unset):
         headers["x-habit-ledger-token"] = x_habit_ledger_token
+
+    if not isinstance(authorization, Unset):
+        headers["authorization"] = authorization
 
     _kwargs: dict[str, Any] = {
         "method": "patch",
@@ -74,12 +78,14 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     body: HabitPatch,
     x_habit_ledger_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | HabitRead]:
     """Habits Patch
 
     Args:
         habit_id (UUID):
         x_habit_ledger_token (None | str | Unset):
+        authorization (None | str | Unset):
         body (HabitPatch):
 
     Raises:
@@ -94,6 +100,7 @@ def sync_detailed(
         habit_id=habit_id,
         body=body,
         x_habit_ledger_token=x_habit_ledger_token,
+        authorization=authorization,
     )
 
     response = client.get_httpx_client().request(
@@ -109,12 +116,14 @@ def sync(
     client: AuthenticatedClient | Client,
     body: HabitPatch,
     x_habit_ledger_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | HabitRead | None:
     """Habits Patch
 
     Args:
         habit_id (UUID):
         x_habit_ledger_token (None | str | Unset):
+        authorization (None | str | Unset):
         body (HabitPatch):
 
     Raises:
@@ -130,6 +139,7 @@ def sync(
         client=client,
         body=body,
         x_habit_ledger_token=x_habit_ledger_token,
+        authorization=authorization,
     ).parsed
 
 
@@ -139,12 +149,14 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     body: HabitPatch,
     x_habit_ledger_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | HabitRead]:
     """Habits Patch
 
     Args:
         habit_id (UUID):
         x_habit_ledger_token (None | str | Unset):
+        authorization (None | str | Unset):
         body (HabitPatch):
 
     Raises:
@@ -159,6 +171,7 @@ async def asyncio_detailed(
         habit_id=habit_id,
         body=body,
         x_habit_ledger_token=x_habit_ledger_token,
+        authorization=authorization,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -172,12 +185,14 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     body: HabitPatch,
     x_habit_ledger_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | HabitRead | None:
     """Habits Patch
 
     Args:
         habit_id (UUID):
         x_habit_ledger_token (None | str | Unset):
+        authorization (None | str | Unset):
         body (HabitPatch):
 
     Raises:
@@ -194,5 +209,6 @@ async def asyncio(
             client=client,
             body=body,
             x_habit_ledger_token=x_habit_ledger_token,
+            authorization=authorization,
         )
     ).parsed

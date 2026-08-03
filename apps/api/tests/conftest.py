@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import uuid
 from collections.abc import AsyncIterator
 from pathlib import Path
 
@@ -17,7 +18,6 @@ DATABASE_URL = os.environ.get("HABIT_LEDGER_TEST_DATABASE_URL", f"sqlite:///{DAT
 os.environ["HABIT_LEDGER_DATABASE_URL"] = DATABASE_URL
 os.environ["HABIT_LEDGER_WEB_ACCESS_TOKEN"] = "test-web-token-0123456789"
 os.environ["HABIT_LEDGER_MCP_BEARER_TOKEN"] = "test-mcp-token-0123456789"
-os.environ["HABIT_LEDGER_HOME_ASSISTANT_BEARER_TOKEN"] = "test-ha-token-0123456789"
 os.environ["HABIT_LEDGER_CORS_ORIGINS"] = '["http://localhost:5173"]'
 os.environ["HABIT_LEDGER_PROFILE_TIMEZONE"] = "America/Chicago"
 
@@ -61,7 +61,13 @@ def mcp_headers() -> dict[str, str]:
 
 
 @pytest.fixture
-def home_assistant_headers() -> dict[str, str]:
-    return {
-        "Authorization": f"Bearer {os.environ['HABIT_LEDGER_HOME_ASSISTANT_BEARER_TOKEN']}"
-    }
+async def home_assistant_headers(
+    client: httpx.AsyncClient, web_headers: dict[str, str]
+) -> dict[str, str]:
+    response = await client.post(
+        "/api/access-tokens",
+        headers=web_headers,
+        json={"name": f"Home Assistant {uuid.uuid4()}"},
+    )
+    assert response.status_code == 201
+    return {"Authorization": f"Bearer {response.json()['token']}"}

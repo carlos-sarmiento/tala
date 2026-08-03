@@ -14,6 +14,17 @@ export interface Context {
   capabilities: string[];
 }
 
+export interface ApiToken {
+  id: string;
+  name: string;
+  token_prefix: string;
+  created_at: string;
+}
+
+export interface ApiTokenCreated extends ApiToken {
+  token: string;
+}
+
 export interface Section {
   id: string;
   name: string;

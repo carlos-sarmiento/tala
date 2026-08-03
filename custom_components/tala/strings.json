@@ -4,18 +4,18 @@
     "step": {
       "user": {
         "title": "Connect to Tala",
-        "description": "Enter the base URL of your Tala instance and its dedicated Home Assistant bearer token.",
+        "description": "Enter the base URL of your Tala instance and an API token created in Tala Settings.",
         "data": {
           "url": "Tala URL",
-          "token": "Home Assistant bearer token",
+          "token": "Tala API token",
           "stats_days": "Statistics window (days)"
         }
       },
       "reauth_confirm": {
         "title": "Reconnect Tala",
-        "description": "Enter the current Home Assistant bearer token for Tala.",
+        "description": "Enter a current API token created in Tala Settings.",
         "data": {
-          "token": "Home Assistant bearer token"
+          "token": "Tala API token"
         }
       }
     },

@@ -15,10 +15,14 @@ def _get_kwargs(
     *,
     body: HabitReorder,
     x_habit_ledger_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(x_habit_ledger_token, Unset):
         headers["x-habit-ledger-token"] = x_habit_ledger_token
+
+    if not isinstance(authorization, Unset):
+        headers["authorization"] = authorization
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -73,11 +77,13 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     body: HabitReorder,
     x_habit_ledger_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | list[HabitRead]]:
     """Habits Reorder
 
     Args:
         x_habit_ledger_token (None | str | Unset):
+        authorization (None | str | Unset):
         body (HabitReorder):
 
     Raises:
@@ -91,6 +97,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         body=body,
         x_habit_ledger_token=x_habit_ledger_token,
+        authorization=authorization,
     )
 
     response = client.get_httpx_client().request(
@@ -105,11 +112,13 @@ def sync(
     client: AuthenticatedClient | Client,
     body: HabitReorder,
     x_habit_ledger_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | list[HabitRead] | None:
     """Habits Reorder
 
     Args:
         x_habit_ledger_token (None | str | Unset):
+        authorization (None | str | Unset):
         body (HabitReorder):
 
     Raises:
@@ -124,6 +133,7 @@ def sync(
         client=client,
         body=body,
         x_habit_ledger_token=x_habit_ledger_token,
+        authorization=authorization,
     ).parsed
 
 
@@ -132,11 +142,13 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     body: HabitReorder,
     x_habit_ledger_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | list[HabitRead]]:
     """Habits Reorder
 
     Args:
         x_habit_ledger_token (None | str | Unset):
+        authorization (None | str | Unset):
         body (HabitReorder):
 
     Raises:
@@ -150,6 +162,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         body=body,
         x_habit_ledger_token=x_habit_ledger_token,
+        authorization=authorization,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -162,11 +175,13 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     body: HabitReorder,
     x_habit_ledger_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | list[HabitRead] | None:
     """Habits Reorder
 
     Args:
         x_habit_ledger_token (None | str | Unset):
+        authorization (None | str | Unset):
         body (HabitReorder):
 
     Raises:
@@ -182,5 +197,6 @@ async def asyncio(
             client=client,
             body=body,
             x_habit_ledger_token=x_habit_ledger_token,
+            authorization=authorization,
         )
     ).parsed

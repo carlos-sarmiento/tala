@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from .analytics import get_stats
-from .auth import require_home_assistant_access
+from .auth import require_api_access
 from .database import get_session
 from .schemas import (
     ContextRead,
@@ -28,7 +28,7 @@ from .services import (
 
 router = APIRouter(
     prefix="/api/home-assistant",
-    dependencies=[Depends(require_home_assistant_access)],
+    dependencies=[Depends(require_api_access)],
     tags=["home-assistant"],
 )
 

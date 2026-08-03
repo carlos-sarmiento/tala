@@ -16,10 +16,14 @@ def _get_kwargs(
     from_: datetime.date,
     to: datetime.date,
     x_habit_ledger_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(x_habit_ledger_token, Unset):
         headers["x-habit-ledger-token"] = x_habit_ledger_token
+
+    if not isinstance(authorization, Unset):
+        headers["authorization"] = authorization
 
     params: dict[str, Any] = {}
 
@@ -77,6 +81,7 @@ def sync_detailed(
     from_: datetime.date,
     to: datetime.date,
     x_habit_ledger_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | StatsRead]:
     """Stats
 
@@ -84,6 +89,7 @@ def sync_detailed(
         from_ (datetime.date):
         to (datetime.date):
         x_habit_ledger_token (None | str | Unset):
+        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -97,6 +103,7 @@ def sync_detailed(
         from_=from_,
         to=to,
         x_habit_ledger_token=x_habit_ledger_token,
+        authorization=authorization,
     )
 
     response = client.get_httpx_client().request(
@@ -112,6 +119,7 @@ def sync(
     from_: datetime.date,
     to: datetime.date,
     x_habit_ledger_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | StatsRead | None:
     """Stats
 
@@ -119,6 +127,7 @@ def sync(
         from_ (datetime.date):
         to (datetime.date):
         x_habit_ledger_token (None | str | Unset):
+        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -133,6 +142,7 @@ def sync(
         from_=from_,
         to=to,
         x_habit_ledger_token=x_habit_ledger_token,
+        authorization=authorization,
     ).parsed
 
 
@@ -142,6 +152,7 @@ async def asyncio_detailed(
     from_: datetime.date,
     to: datetime.date,
     x_habit_ledger_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | StatsRead]:
     """Stats
 
@@ -149,6 +160,7 @@ async def asyncio_detailed(
         from_ (datetime.date):
         to (datetime.date):
         x_habit_ledger_token (None | str | Unset):
+        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -162,6 +174,7 @@ async def asyncio_detailed(
         from_=from_,
         to=to,
         x_habit_ledger_token=x_habit_ledger_token,
+        authorization=authorization,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -175,6 +188,7 @@ async def asyncio(
     from_: datetime.date,
     to: datetime.date,
     x_habit_ledger_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | StatsRead | None:
     """Stats
 
@@ -182,6 +196,7 @@ async def asyncio(
         from_ (datetime.date):
         to (datetime.date):
         x_habit_ledger_token (None | str | Unset):
+        authorization (None | str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -197,5 +212,6 @@ async def asyncio(
             from_=from_,
             to=to,
             x_habit_ledger_token=x_habit_ledger_token,
+            authorization=authorization,
         )
     ).parsed

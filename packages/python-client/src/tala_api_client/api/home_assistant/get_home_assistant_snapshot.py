@@ -13,9 +13,13 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     *,
     stats_days: int | Unset = 30,
+    x_habit_ledger_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
+    if not isinstance(x_habit_ledger_token, Unset):
+        headers["x-habit-ledger-token"] = x_habit_ledger_token
+
     if not isinstance(authorization, Unset):
         headers["authorization"] = authorization
 
@@ -69,12 +73,14 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     stats_days: int | Unset = 30,
+    x_habit_ledger_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | HomeAssistantSnapshotRead]:
     """Snapshot
 
     Args:
         stats_days (int | Unset):  Default: 30.
+        x_habit_ledger_token (None | str | Unset):
         authorization (None | str | Unset):
 
     Raises:
@@ -87,6 +93,7 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         stats_days=stats_days,
+        x_habit_ledger_token=x_habit_ledger_token,
         authorization=authorization,
     )
 
@@ -101,12 +108,14 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     stats_days: int | Unset = 30,
+    x_habit_ledger_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | HomeAssistantSnapshotRead | None:
     """Snapshot
 
     Args:
         stats_days (int | Unset):  Default: 30.
+        x_habit_ledger_token (None | str | Unset):
         authorization (None | str | Unset):
 
     Raises:
@@ -120,6 +129,7 @@ def sync(
     return sync_detailed(
         client=client,
         stats_days=stats_days,
+        x_habit_ledger_token=x_habit_ledger_token,
         authorization=authorization,
     ).parsed
 
@@ -128,12 +138,14 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     stats_days: int | Unset = 30,
+    x_habit_ledger_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> Response[HTTPValidationError | HomeAssistantSnapshotRead]:
     """Snapshot
 
     Args:
         stats_days (int | Unset):  Default: 30.
+        x_habit_ledger_token (None | str | Unset):
         authorization (None | str | Unset):
 
     Raises:
@@ -146,6 +158,7 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         stats_days=stats_days,
+        x_habit_ledger_token=x_habit_ledger_token,
         authorization=authorization,
     )
 
@@ -158,12 +171,14 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     stats_days: int | Unset = 30,
+    x_habit_ledger_token: None | str | Unset = UNSET,
     authorization: None | str | Unset = UNSET,
 ) -> HTTPValidationError | HomeAssistantSnapshotRead | None:
     """Snapshot
 
     Args:
         stats_days (int | Unset):  Default: 30.
+        x_habit_ledger_token (None | str | Unset):
         authorization (None | str | Unset):
 
     Raises:
@@ -178,6 +193,7 @@ async def asyncio(
         await asyncio_detailed(
             client=client,
             stats_days=stats_days,
+            x_habit_ledger_token=x_habit_ledger_token,
             authorization=authorization,
         )
     ).parsed

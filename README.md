@@ -94,8 +94,9 @@ bunx playwright install chromium
 
 ## Security boundary
 
-The browser API requires `X-Habit-Ledger-Token`. MCP and Home Assistant each use separate bearer
-tokens and restricted API surfaces.
+The browser API requires `X-Habit-Ledger-Token`. Named bearer tokens created in Tala Settings can
+access the full REST API and can be revoked independently. MCP keeps its separate restricted bearer
+boundary.
 The Vite token is appropriate only for local development; production must place Tala
 behind a trusted access proxy and must not expose an embedded browser secret as the sole
 security control.

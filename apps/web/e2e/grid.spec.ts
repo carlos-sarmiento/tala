@@ -282,6 +282,22 @@ test("dashboard, settings, exports, and accessibility are release-ready", async 
   const settings = page.getByRole("dialog", { name: "Settings" });
   await settings.getByLabel("Theme").selectOption("dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await settings.getByLabel("Token name").fill("E2E API client");
+  await settings.getByRole("button", { name: "Create token" }).click();
+  const createdToken = await settings.locator(".created-token code").textContent();
+  expect(createdToken).toMatch(/^tala_/);
+  const bearerResponse = await page.request.get("http://127.0.0.1:8000/api/context", {
+    headers: { Authorization: `Bearer ${createdToken}` },
+  });
+  expect(bearerResponse.ok()).toBe(true);
+  await settings.getByRole("button", { name: "Close settings" }).click();
+  await page.getByRole("button", { name: "Open settings" }).click();
+  await expect(settings.locator(".created-token")).toHaveCount(0);
+  const tokenRow = settings.locator(".token-list article").filter({ hasText: "E2E API client" });
+  await expect(tokenRow).toBeVisible();
+  page.once("dialog", (dialog) => void dialog.accept());
+  await tokenRow.getByRole("button", { name: "Revoke" }).click();
+  await expect(tokenRow).toHaveCount(0);
   const downloadPromise = page.waitForEvent("download");
   await settings.getByRole("button", { name: "Export CSV" }).click();
   const download = await downloadPromise;

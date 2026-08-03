@@ -8,7 +8,7 @@ from fastapi import APIRouter, Body, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from .analytics import get_stats
-from .auth import require_web_access
+from .auth import require_api_access
 from .backup import export_csv, export_snapshot, import_snapshot
 from .database import get_session
 from .schemas import (
@@ -53,7 +53,7 @@ from .services import (
     today_for_profile,
 )
 
-router = APIRouter(prefix="/api", dependencies=[Depends(require_web_access)])
+router = APIRouter(prefix="/api", dependencies=[Depends(require_api_access)])
 
 
 @router.get("/context", response_model=ContextRead, tags=["account"], operation_id="get_context")

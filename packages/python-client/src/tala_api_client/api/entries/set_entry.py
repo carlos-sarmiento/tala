@@ -20,10 +20,14 @@ def _get_kwargs(
     *,
     body: EntryWrite,
     x_habit_ledger_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(x_habit_ledger_token, Unset):
         headers["x-habit-ledger-token"] = x_habit_ledger_token
+
+    if not isinstance(authorization, Unset):
+        headers["authorization"] = authorization
 
     _kwargs: dict[str, Any] = {
         "method": "put",
@@ -78,6 +82,7 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     body: EntryWrite,
     x_habit_ledger_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> Response[EntryRead | HTTPValidationError]:
     """Entry Set
 
@@ -85,6 +90,7 @@ def sync_detailed(
         habit_id (UUID):
         local_date (datetime.date):
         x_habit_ledger_token (None | str | Unset):
+        authorization (None | str | Unset):
         body (EntryWrite):
 
     Raises:
@@ -100,6 +106,7 @@ def sync_detailed(
         local_date=local_date,
         body=body,
         x_habit_ledger_token=x_habit_ledger_token,
+        authorization=authorization,
     )
 
     response = client.get_httpx_client().request(
@@ -116,6 +123,7 @@ def sync(
     client: AuthenticatedClient | Client,
     body: EntryWrite,
     x_habit_ledger_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> EntryRead | HTTPValidationError | None:
     """Entry Set
 
@@ -123,6 +131,7 @@ def sync(
         habit_id (UUID):
         local_date (datetime.date):
         x_habit_ledger_token (None | str | Unset):
+        authorization (None | str | Unset):
         body (EntryWrite):
 
     Raises:
@@ -139,6 +148,7 @@ def sync(
         client=client,
         body=body,
         x_habit_ledger_token=x_habit_ledger_token,
+        authorization=authorization,
     ).parsed
 
 
@@ -149,6 +159,7 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     body: EntryWrite,
     x_habit_ledger_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> Response[EntryRead | HTTPValidationError]:
     """Entry Set
 
@@ -156,6 +167,7 @@ async def asyncio_detailed(
         habit_id (UUID):
         local_date (datetime.date):
         x_habit_ledger_token (None | str | Unset):
+        authorization (None | str | Unset):
         body (EntryWrite):
 
     Raises:
@@ -171,6 +183,7 @@ async def asyncio_detailed(
         local_date=local_date,
         body=body,
         x_habit_ledger_token=x_habit_ledger_token,
+        authorization=authorization,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -185,6 +198,7 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     body: EntryWrite,
     x_habit_ledger_token: None | str | Unset = UNSET,
+    authorization: None | str | Unset = UNSET,
 ) -> EntryRead | HTTPValidationError | None:
     """Entry Set
 
@@ -192,6 +206,7 @@ async def asyncio(
         habit_id (UUID):
         local_date (datetime.date):
         x_habit_ledger_token (None | str | Unset):
+        authorization (None | str | Unset):
         body (EntryWrite):
 
     Raises:
@@ -209,5 +224,6 @@ async def asyncio(
             client=client,
             body=body,
             x_habit_ledger_token=x_habit_ledger_token,
+            authorization=authorization,
         )
     ).parsed

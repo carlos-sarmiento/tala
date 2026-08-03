@@ -21,9 +21,6 @@ def main() -> None:
     os.environ.setdefault("HABIT_LEDGER_DATABASE_URL", "sqlite:///:memory:")
     os.environ.setdefault("HABIT_LEDGER_WEB_ACCESS_TOKEN", "openapi-web-token-0123456789")
     os.environ.setdefault("HABIT_LEDGER_MCP_BEARER_TOKEN", "openapi-mcp-token-0123456789")
-    os.environ.setdefault(
-        "HABIT_LEDGER_HOME_ASSISTANT_BEARER_TOKEN", "openapi-ha-token-0123456789"
-    )
     os.environ.setdefault("HABIT_LEDGER_CORS_ORIGINS", "[]")
     os.environ.setdefault("HABIT_LEDGER_PROFILE_TIMEZONE", "UTC")
 

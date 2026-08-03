@@ -45,19 +45,79 @@ async def test_browser_api_requires_access_token(client: httpx.AsyncClient) -> N
     assert response.json()["code"] == "unauthorized"
 
 
-async def test_home_assistant_api_has_a_separate_bearer_boundary(
+async def test_ui_can_create_list_use_and_revoke_multiple_api_tokens(
+    client: httpx.AsyncClient, web_headers: dict[str, str]
+) -> None:
+    first = await client.post(
+        "/api/access-tokens", headers=web_headers, json={"name": "Home Assistant"}
+    )
+    second = await client.post(
+        "/api/access-tokens", headers=web_headers, json={"name": "Automation client"}
+    )
+
+    assert first.status_code == 201
+    assert second.status_code == 201
+    assert first.json()["token"].startswith("tala_")
+    assert second.json()["token"] != first.json()["token"]
+
+    listed = await client.get("/api/access-tokens", headers=web_headers)
+    assert listed.status_code == 200
+    assert {token["name"] for token in listed.json()} >= {
+        "Home Assistant",
+        "Automation client",
+    }
+    assert all("token" not in token for token in listed.json())
+
+    bearer_headers = {"Authorization": f"Bearer {first.json()['token']}"}
+    context = await client.get("/api/context", headers=bearer_headers)
+    home_assistant = await client.get(
+        "/api/home-assistant/snapshot?stats_days=30", headers=bearer_headers
+    )
+    token_management = await client.get("/api/access-tokens", headers=bearer_headers)
+    assert context.status_code == 200
+    assert home_assistant.status_code == 200
+    assert token_management.status_code == 401
+
+    revoked = await client.delete(
+        f"/api/access-tokens/{first.json()['id']}", headers=web_headers
+    )
+    denied = await client.get("/api/context", headers=bearer_headers)
+    still_allowed = await client.get(
+        "/api/context", headers={"Authorization": f"Bearer {second.json()['token']}"}
+    )
+    assert revoked.status_code == 204
+    assert denied.status_code == 401
+    assert still_allowed.status_code == 200
+
+
+async def test_api_token_names_are_unique(
+    client: httpx.AsyncClient, web_headers: dict[str, str]
+) -> None:
+    first = await client.post(
+        "/api/access-tokens", headers=web_headers, json={"name": "Duplicate name"}
+    )
+    duplicate = await client.post(
+        "/api/access-tokens", headers=web_headers, json={"name": "Duplicate name"}
+    )
+
+    assert first.status_code == 201
+    assert duplicate.status_code == 409
+    assert duplicate.json()["code"] == "conflict"
+
+
+async def test_home_assistant_api_accepts_a_managed_api_token(
     client: httpx.AsyncClient,
     web_headers: dict[str, str],
     home_assistant_headers: dict[str, str],
 ) -> None:
     denied = await client.get("/api/home-assistant/snapshot")
-    wrong_boundary = await client.get("/api/home-assistant/snapshot", headers=web_headers)
+    browser_access = await client.get("/api/home-assistant/snapshot", headers=web_headers)
     allowed = await client.get(
         "/api/home-assistant/snapshot?stats_days=30", headers=home_assistant_headers
     )
 
     assert denied.status_code == 401
-    assert wrong_boundary.status_code == 401
+    assert browser_access.status_code == 200
     assert allowed.status_code == 200
     assert allowed.json()["stats_days"] == 30
     assert len(allowed.json()["habits"]) == 9
@@ -249,6 +309,7 @@ async def test_habit_management_and_backup_round_trip(
     imported = await client.post("/api/import/json", headers=web_headers, json=snapshot.json())
     assert snapshot.status_code == 200
     assert snapshot.json()["version"] == 1
+    assert "api_tokens" not in snapshot.json()
     assert csv_export.status_code == 200
     assert "habit,date" not in csv_export.text
     assert "date,habit_id,habit" in csv_export.text

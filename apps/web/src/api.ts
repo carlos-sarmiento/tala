@@ -1,4 +1,6 @@
 import type {
+  ApiToken,
+  ApiTokenCreated,
   ChartConfig,
   ChartInput,
   Context,
@@ -81,6 +83,14 @@ export const api = {
   context: () => request<Context>("/api/context"),
   updateProfile: (payload: Partial<Profile>) =>
     request<Profile>("/api/profile", { method: "PATCH", body: JSON.stringify(payload) }),
+  apiTokens: () => request<ApiToken[]>("/api/access-tokens"),
+  createApiToken: (name: string) =>
+    request<ApiTokenCreated>("/api/access-tokens", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    }),
+  revokeApiToken: (id: string) =>
+    request<void>(`/api/access-tokens/${id}`, { method: "DELETE" }),
   sections: () => request<Section[]>("/api/sections"),
   createSection: (payload: { name: string; sort_order?: number }) =>
     request<Section>("/api/sections", { method: "POST", body: JSON.stringify(payload) }),

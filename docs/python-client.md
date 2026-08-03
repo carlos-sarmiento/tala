@@ -34,12 +34,13 @@ context = get_context.sync(client=client)
 habits = list_habits.sync(client=client)
 ```
 
-For a secured Tala deployment, configure the browser API token as a shared header:
+For a secured Tala deployment, create a named token in Tala Settings and configure it as a shared
+bearer header:
 
 ```python
 client = Client(
     base_url="https://tala.example.com",
-    headers={"X-Habit-Ledger-Token": "your-token"},
+    headers={"Authorization": "Bearer tala_your-token"},
     raise_on_unexpected_status=True,
 )
 ```

@@ -32,13 +32,13 @@ Check health and recent API logs with:
 
 Use a trusted access proxy in front of both the static web client and API. The proxy must:
 
-1. Authenticate the human before serving the web client or forwarding `/api/*`.
+1. Authenticate the human before serving the web client or its `/api/*` requests.
 2. Remove any inbound `X-Habit-Ledger-Token` header and inject the server-side browser
    token itself.
 3. Forward `/mcp` without substituting the browser token. MCP clients authenticate with
    the separate `Authorization: Bearer ...` token.
-4. Forward `/api/home-assistant/*` without interactive proxy authentication. The API validates
-   its dedicated Home Assistant bearer token before returning data or accepting entry writes.
+4. Forward any `/api/*` request carrying `Authorization: Bearer ...` without interactive proxy
+   authentication. Tala validates UI-managed API tokens for the full REST surface.
 5. Terminate TLS and redirect plaintext HTTP to HTTPS.
 6. Restrict the API service and SQLite file to the private application network/host.
 
@@ -54,7 +54,6 @@ Every API setting is required and startup fails when one is absent:
 HABIT_LEDGER_DATABASE_URL=sqlite:////var/lib/tala/tala.db
 HABIT_LEDGER_WEB_ACCESS_TOKEN=<long random internal token>
 HABIT_LEDGER_MCP_BEARER_TOKEN=<different long random revocable token>
-HABIT_LEDGER_HOME_ASSISTANT_BEARER_TOKEN=<third long random revocable token>
 HABIT_LEDGER_CORS_ORIGINS=["https://tala.example.com"]
 HABIT_LEDGER_PROFILE_TIMEZONE=America/Chicago
 ```
@@ -79,8 +78,8 @@ The exact syntax depends on the access proxy, but the routing contract is:
 ```text
 authenticated browser → static web client
 authenticated browser → /api/* → strip inbound browser token → inject internal token → API
+REST API client       → /api/* → preserve Authorization bearer token                  → API
 MCP client            → /mcp   → preserve Authorization bearer token              → API
-Home Assistant         → /api/home-assistant/* → preserve Authorization bearer     → API
 public health probe   → /health (optional; contains no personal data)
 ```
 
@@ -94,13 +93,15 @@ failures and retain access logs without recording authorization headers or reque
 - An unauthenticated `GET /mcp` returns `401`.
 - An unauthenticated `GET /api/home-assistant/snapshot` returns `401`.
 - The browser can load Overview, Timeline, and Dashboard through the access proxy.
+- A named token created in Settings can access `/api/context` and the Home Assistant snapshot.
 - A configured MCP client can initialize and list exactly the V1 tools.
 
 Rotate the MCP bearer token independently whenever a client is retired or a token may have
 been disclosed.
 
-Rotate the Home Assistant bearer token independently when the integration is removed or its
-credentials may have been disclosed.
+Create named API tokens in Tala Settings, copy each secret when it is shown, and revoke the token
+when its client is retired or its credentials may have been disclosed. Token hashes—not reusable
+secrets—are stored in the Tala database and backups do not export them.
 
 ## Published images
 

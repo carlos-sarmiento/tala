@@ -12,7 +12,7 @@ class TalaApiError(Exception):
 
 
 class TalaAuthenticationError(TalaApiError):
-    """Raised when Tala rejects the Home Assistant bearer token."""
+    """Raised when Tala rejects the API token."""
 
 
 class TalaApiClient:
@@ -63,12 +63,12 @@ class TalaApiClient:
 
     async def _async_handle_response(self, response: ClientResponse) -> Any:
         if response.status == 401:
-            raise TalaAuthenticationError("Tala rejected the Home Assistant bearer token")
+            raise TalaAuthenticationError("Tala rejected the API token")
         if response.status >= 400:
             try:
                 body = await response.json(content_type=None)
                 detail = body.get("detail") or body.get("title")
-            except ClientError, ValueError, TypeError:
+            except (ClientError, ValueError, TypeError):
                 detail = None
             raise TalaApiError(detail or f"Tala returned HTTP {response.status}")
         if response.status == 204:

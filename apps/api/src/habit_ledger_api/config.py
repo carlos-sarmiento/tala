@@ -17,7 +17,6 @@ class Settings(BaseSettings):
     disable_auth: bool = False
     web_access_token: str = Field(min_length=16)
     mcp_bearer_token: str = Field(min_length=16)
-    home_assistant_bearer_token: str = Field(min_length=16)
     cors_origins: list[str]
     profile_timezone: str
 

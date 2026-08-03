@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from .api_tokens import router as api_tokens_router
 from .config import get_settings
 from .errors import ApplicationError
 from .home_assistant import router as home_assistant_router
@@ -49,4 +50,5 @@ def health() -> dict[str, str]:
 
 app.include_router(api_router)
 app.include_router(home_assistant_router)
+app.include_router(api_tokens_router)
 app.include_router(mcp_router)

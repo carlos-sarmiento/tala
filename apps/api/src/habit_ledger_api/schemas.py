@@ -42,6 +42,25 @@ class ContextRead(BaseModel):
     capabilities: list[str]
 
 
+class ApiTokenCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=120)
+
+
+class ApiTokenRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    token_prefix: str
+    created_at: datetime
+
+
+class ApiTokenCreated(ApiTokenRead):
+    token: str
+
+
 class SectionCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     sort_order: int = 0
