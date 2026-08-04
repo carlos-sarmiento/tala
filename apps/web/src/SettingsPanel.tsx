@@ -1,8 +1,17 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api } from "./api";
 import type { ApiTokenCreated } from "./types";
+
+// The full IANA timezone list from the runtime, so the whole system can be
+// driven by an explicit, valid zone. Timestamps are always stored in UTC; the
+// profile timezone only governs how they map to calendar days ("today", date
+// windows, streaks). Falls back to UTC on engines without Intl.supportedValuesOf.
+const TIMEZONES: string[] = (() => {
+  const intl = Intl as { supportedValuesOf?: (key: "timeZone") => string[] };
+  return intl.supportedValuesOf ? intl.supportedValuesOf("timeZone") : ["UTC"];
+})();
 
 export function SettingsPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const queryClient = useQueryClient();
@@ -13,16 +22,13 @@ export function SettingsPanel({ open, onOpenChange }: { open: boolean; onOpenCha
     enabled: open,
   });
   const [busy, setBusy] = useState(false);
-  const [timezoneDraft, setTimezoneDraft] = useState("");
   const [tokenName, setTokenName] = useState("");
   const [createdToken, setCreatedToken] = useState<ApiTokenCreated>();
   const [tokenMessage, setTokenMessage] = useState<string>();
   const [copyMessage, setCopyMessage] = useState<string>();
   const profile = contextQuery.data?.profile;
-
-  useEffect(() => {
-    if (profile?.timezone) setTimezoneDraft(profile.timezone);
-  }, [profile?.timezone]);
+  const timezoneOptions =
+    profile && !TIMEZONES.includes(profile.timezone) ? [profile.timezone, ...TIMEZONES] : TIMEZONES;
 
   async function updateProfile(payload: Record<string, string>) {
     await api.updateProfile(payload);
@@ -91,7 +97,7 @@ export function SettingsPanel({ open, onOpenChange }: { open: boolean; onOpenCha
               <label className="form-field"><span>Theme</span><select value={profile.theme} onChange={(event) => void updateProfile({ theme: event.target.value })}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
               <label className="form-field"><span>Time format</span><select value={profile.time_format} onChange={(event) => void updateProfile({ time_format: event.target.value })}><option value="12h">12 hour</option><option value="24h">24 hour</option></select></label>
               <label className="form-field"><span>Week starts</span><select value={profile.week_start} onChange={(event) => void updateProfile({ week_start: event.target.value })}><option value="monday">Monday</option><option value="sunday">Sunday</option><option value="saturday">Saturday</option></select></label>
-              <label className="form-field"><span>Timezone</span><input value={timezoneDraft} onChange={(event) => setTimezoneDraft(event.target.value)} onBlur={() => { if (timezoneDraft !== profile.timezone) void updateProfile({ timezone: timezoneDraft }); }} /></label>
+              <label className="form-field"><span>Timezone</span><select value={profile.timezone} onChange={(event) => void updateProfile({ timezone: event.target.value })}>{timezoneOptions.map((zone) => <option key={zone} value={zone}>{zone}</option>)}</select></label>
             </div></section>
             <section className="settings-section"><h3>API tokens</h3><p>Create named bearer tokens for Home Assistant, scripts, and other REST API clients. Tala shows each secret only once.</p><div className="token-create-row"><label className="form-field"><span>Token name</span><input value={tokenName} maxLength={120} placeholder="Home Assistant" onChange={(event) => setTokenName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && tokenName.trim()) void createApiToken(); }} /></label><button type="button" className="primary-button" disabled={busy || !tokenName.trim()} onClick={() => void createApiToken()}>Create token</button></div>{createdToken && <div className="created-token" role="status"><strong>Copy this token now</strong><code>{createdToken.token}</code><div className="button-row"><button type="button" className="secondary-button" onClick={() => void copyToken(createdToken.token)}>Copy</button><button type="button" className="secondary-button" onClick={() => setCreatedToken(undefined)}>Done</button></div>{copyMessage && <p className="settings-message" role="status">{copyMessage}</p>}</div>}<div className="token-list">{apiTokensQuery.data?.map((token) => <article key={token.id}><span><strong>{token.name}</strong><small><code>{token.token_prefix}…</code> · created {new Date(token.created_at).toLocaleDateString()} · last used {token.last_used_at ? new Date(token.last_used_at).toLocaleDateString() : "never"}</small></span><button type="button" className="secondary-button danger-link" disabled={busy} onClick={() => void revokeApiToken(token.id, token.name)}>Revoke</button></article>)}{apiTokensQuery.data?.length === 0 && <p>No API tokens yet.</p>}</div>{tokenMessage && <p className="form-error" role="alert">{tokenMessage}</p>}</section>
             <section className="settings-section"><h3>MCP</h3><p>Connect an MCP client to <code>{window.location.origin}/mcp</code> with the server-side bearer token. MCP can read everything and can log, clear, and create—but cannot archive, delete, or reorder.</p></section>

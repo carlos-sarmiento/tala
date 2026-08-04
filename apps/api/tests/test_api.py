@@ -624,6 +624,27 @@ async def test_patch_profile_rejects_unknown_timezone(
     assert unchanged.json()["profile"]["timezone"] == "America/Chicago"
 
 
+async def test_profile_timezone_drives_today(
+    client: httpx.AsyncClient, trusted_headers: dict[str, str]
+) -> None:
+    # Timestamps are stored in UTC; the configurable profile timezone is what
+    # maps them to a calendar day. Changing it changes what "today" resolves to.
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    zone = "Pacific/Kiritimati"  # UTC+14, so its "today" can lead UTC's
+    updated = await client.patch("/api/profile", headers=trusted_headers, json={"timezone": zone})
+    assert updated.status_code == 200
+    assert updated.json()["timezone"] == zone
+
+    before = datetime.now(ZoneInfo(zone)).date().isoformat()
+    context = await client.get("/api/context", headers=trusted_headers)
+    after = datetime.now(ZoneInfo(zone)).date().isoformat()
+
+    assert context.json()["profile"]["timezone"] == zone
+    assert context.json()["today"] in {before, after}
+
+
 async def test_patch_habit_and_section_update_fields(
     client: httpx.AsyncClient, trusted_headers: dict[str, str]
 ) -> None:
