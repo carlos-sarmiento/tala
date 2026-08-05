@@ -6,6 +6,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
+  type PointerEvent,
 } from "react";
 import { weekdayIndex } from "./dates";
 import { cellState, conditionalColor, formatCellValue, goalSatisfied, isOffSchedule } from "./gridModel";
@@ -46,10 +47,12 @@ export function EntryCell(props: EntryCellProps) {
   const [timeEditorMode, setTimeEditorMode] = useState<"clock" | "text">("clock");
   const [noteDraft, setNoteDraft] = useState("");
   const [selectDraft, setSelectDraft] = useState<string[]>([]);
+  const [doneDraft, setDoneDraft] = useState(false);
   const [validationError, setValidationError] = useState<string>();
   const inputRef = useRef<HTMLInputElement>(null);
   const cancelledRef = useRef(false);
   const clickTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const longPressRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Off-schedule (non-active weekday) cells are now loggable — only future
   // cells stay locked. A completion recorded off-schedule is record-only.
   const scheduled = habit.active_weekdays.includes(weekdayIndex(date));
@@ -61,13 +64,17 @@ export function EntryCell(props: EntryCellProps) {
     if (editing && !compactViewport()) inputRef.current?.focus();
   }, [editing]);
 
-  useEffect(() => () => clearTimeout(clickTimerRef.current), []);
+  useEffect(() => () => {
+    clearTimeout(clickTimerRef.current);
+    clearTimeout(longPressRef.current);
+  }, []);
 
   function openDialog(mode: "value" | "note") {
     if (!editable || pending) return;
     setDialogMode(mode);
     setNoteDraft(entry?.note ?? "");
     setSelectDraft(entry?.selected_option_ids ?? []);
+    setDoneDraft(entry?.boolean_state === "done");
     setDraft(entry?.numeric_value ?? entry?.time_value ?? "");
     setTimeEditorMode("clock");
     setValidationError(undefined);
@@ -75,14 +82,16 @@ export function EntryCell(props: EntryCellProps) {
 
   function beginEditing() {
     if (!editable || pending) return;
+    if (!scheduled) {
+      // Off-schedule days are logged deliberately through the editor (reached by
+      // double-click or long-press, never a single click), so an off-schedule
+      // marker can't be created by accident.
+      openDialog("value");
+      return;
+    }
     if (habit.type === "boolean") {
-      // On a scheduled day: done → skip → clear → done. Off-schedule days have
-      // no obligation, so skip is meaningless there: toggle done ↔ clear only.
-      const next = !scheduled
-        ? state === "done"
-          ? null
-          : { boolean_state: "done" as const, note: entry?.note }
-        : state === "done"
+      const next =
+        state === "done"
           ? { boolean_state: "skip" as const, note: entry?.note }
           : state === "skip"
             ? null
@@ -148,6 +157,14 @@ export function EntryCell(props: EntryCellProps) {
     try {
       if (dialogMode === "note") {
         await onSave(typedPayload(noteDraft.trim() || null));
+      } else if (habit.type === "boolean") {
+        await onSave(
+          doneDraft
+            ? { boolean_state: "done", note: noteDraft.trim() || null }
+            : noteDraft.trim()
+              ? { note: noteDraft.trim() }
+              : null,
+        );
       } else if (habit.type === "select") {
         if (!selectDraft.length) await onSave(noteDraft.trim() ? { note: noteDraft.trim() } : null);
         else await onSave({ selected_option_ids: selectDraft, note: noteDraft.trim() || null });
@@ -255,9 +272,12 @@ export function EntryCell(props: EntryCellProps) {
 
   function handleClick(event: MouseEvent<HTMLDivElement>) {
     // Don't reset an in-progress inline edit when the padding/label is clicked,
-    // and let a double-click's note dialog win instead of also firing the
+    // and let a double-click's dialog win instead of also firing the
     // single-click editor action.
     if (editing || (event.target as HTMLElement).tagName === "INPUT" || event.detail > 1) return;
+    // Off-schedule cells never log on a single click; they require a deliberate
+    // double-click (desktop) or long-press (touch) to open the editor.
+    if (!scheduled) return;
     clearTimeout(clickTimerRef.current);
     clickTimerRef.current = setTimeout(() => beginEditing(), 200);
   }
@@ -265,7 +285,25 @@ export function EntryCell(props: EntryCellProps) {
   function handleDoubleClick(event: MouseEvent<HTMLDivElement>) {
     event.preventDefault();
     clearTimeout(clickTimerRef.current);
+    // Scheduled cells double-click to the note dialog; off-schedule cells
+    // double-click to the value editor (to log the off-schedule marker).
+    if (!scheduled) {
+      beginEditing();
+      return;
+    }
     openDialog("note");
+  }
+
+  function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
+    // Long-press opens the editor for off-schedule cells on touch, mirroring the
+    // desktop double-click. Mouse uses double-click, so ignore it here.
+    if (scheduled || event.pointerType === "mouse" || !editable || pending) return;
+    clearTimeout(longPressRef.current);
+    longPressRef.current = setTimeout(() => beginEditing(), 500);
+  }
+
+  function cancelLongPress() {
+    clearTimeout(longPressRef.current);
   }
 
   const baseDescription =
@@ -273,7 +311,7 @@ export function EntryCell(props: EntryCellProps) {
   const stateDescription = offSchedule
     ? `${baseDescription}, off-schedule`
     : state === "excluded"
-      ? "not scheduled, tap to log"
+      ? "not scheduled, double-click or long-press to log"
       : baseDescription;
   const displayValue = variant === "today"
     ? state === "empty"
@@ -313,6 +351,10 @@ export function EntryCell(props: EntryCellProps) {
         title={`${ariaLabel}. Press N or double-click to edit note.`}
         onClick={handleClick}
         onDoubleClick={handleDoubleClick}
+        onPointerDown={handlePointerDown}
+        onPointerUp={cancelLongPress}
+        onPointerCancel={cancelLongPress}
+        onPointerLeave={cancelLongPress}
         onContextMenu={(event) => {
           event.preventDefault();
           openDialog("note");
@@ -400,6 +442,18 @@ export function EntryCell(props: EntryCellProps) {
                 {timeEditorMode === "text" && (
                   <p className="field-hint">Accepts 7, 730, 07:30, 7:30am, or 7 am.</p>
                 )}
+              </div>
+            ) : dialogMode === "value" && habit.type === "boolean" ? (
+              <div className="form-field">
+                <span>Completion</span>
+                <button
+                  type="button"
+                  className={doneDraft ? "select-choice selected" : "select-choice"}
+                  aria-pressed={doneDraft}
+                  onClick={() => setDoneDraft((current) => !current)}
+                >
+                  {doneDraft ? "Done ✓" : "Mark done"}
+                </button>
               </div>
             ) : dialogMode === "value" ? (
               <div className="form-field">

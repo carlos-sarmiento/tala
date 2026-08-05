@@ -62,7 +62,8 @@ test("logs an off-schedule completion on a non-scheduled day", async ({ page }, 
   await expect(page.getByRole("grid", { name: "Timeline habit grid" })).toBeVisible();
 
   // Exercise is a Mon-Fri boolean habit, so its weekend cells are off-schedule
-  // (rendered "excluded"). Clicking one logs a done that reads as off-schedule.
+  // (rendered "excluded"). Logging one is deliberate: a single click does
+  // nothing; a double-click opens the editor to mark it done.
   const excluded = page
     .locator('[data-grid-cell][data-habit="Exercise"][data-state="excluded"]')
     .first();
@@ -71,13 +72,22 @@ test("logs an off-schedule completion on a non-scheduled day", async ({ page }, 
   // Re-target by habit+date so the locator stays stable once the state changes.
   const offCell = page.locator(`[data-grid-cell][data-habit="Exercise"][data-date="${cellDate}"]`);
 
+  // A single click must NOT log an off-schedule marker.
+  await offCell.click();
+  await expect(offCell).toHaveAttribute("data-state", "excluded");
+
+  // Double-click opens the editor; mark done there and save.
+  await offCell.dblclick();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Mark done" }).click();
   const saved = page.waitForResponse(
     (response) =>
       response.url().includes("/api/habits/") &&
       response.url().includes(`/entries/${cellDate}`) &&
       response.request().method() === "PUT",
   );
-  await offCell.click();
+  await dialog.getByRole("button", { name: "Save" }).click();
   expect((await saved).ok()).toBe(true);
 
   await expect(offCell).toHaveAttribute("data-state", "done");
