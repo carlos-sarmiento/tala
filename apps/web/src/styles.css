@@ -705,7 +705,11 @@ a,
   transition: background-color 100ms ease, box-shadow 100ms ease;
 }
 
-.entry-cell:hover:not(.state-future),
+/* The blue interactive highlight is for scheduled cells. Non-scheduled cells
+   (empty "excluded" or a logged off-schedule entry) are not hover-highlighted,
+   since logging them takes a deliberate double-click / long-press. Keyboard
+   focus still shows the ring on every editable cell for accessibility. */
+.entry-cell:hover:not(.state-future):not(.state-excluded):not(.is-off-schedule),
 .entry-cell:focus-visible {
   z-index: 5;
   box-shadow: inset 0 0 0 2px var(--blue);
@@ -735,11 +739,12 @@ a,
   background: repeating-linear-gradient(-45deg, #fafaf8, #fafaf8 4px, #f2f3ef 4px, #f2f3ef 5px);
 }
 
-/* Off-schedule days have no obligation but can be logged: reveal the "＋"
-   affordance on hover/focus. */
+/* Off-schedule days have no obligation but can be logged with a deliberate
+   gesture: darken the "＋" affordance on hover/focus without the blue
+   interactive highlight reserved for scheduled cells. */
 .entry-cell.state-excluded:hover,
 .entry-cell.state-excluded:focus-visible {
-  color: var(--blue);
+  color: var(--text-muted);
 }
 
 /* A completion recorded outside the habit's schedule: same fill as a scheduled
