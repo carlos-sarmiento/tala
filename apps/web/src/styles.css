@@ -715,7 +715,7 @@ a,
   box-shadow: inset 0 0 0 2px var(--blue);
 }
 
-.entry-cell.is-today:not(.has-band) {
+.entry-cell.is-today:not(.has-band):not(.state-excluded):not(.is-off-schedule) {
   background: rgb(37 99 235 / 4%);
 }
 
