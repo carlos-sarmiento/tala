@@ -22,6 +22,7 @@
     "error": {
       "cannot_connect": "Unable to connect to Tala",
       "invalid_auth": "Tala rejected the bearer token",
+      "invalid_url": "Enter a valid URL",
       "unknown": "Unexpected error"
     },
     "abort": {
@@ -44,6 +45,7 @@
     "error": {
       "cannot_connect": "Unable to connect to Tala",
       "invalid_auth": "Tala rejected the bearer token",
+      "invalid_url": "Enter a valid URL",
       "unknown": "Unexpected error"
     }
   },

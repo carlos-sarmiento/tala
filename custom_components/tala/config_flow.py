@@ -4,10 +4,16 @@ import logging
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
 from homeassistant.const import CONF_URL
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import TalaApiClient, TalaApiError, TalaAuthenticationError
@@ -15,9 +21,22 @@ from .const import CONF_STATS_DAYS, CONF_TOKEN, DEFAULT_STATS_DAYS, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
+_URL_SELECTOR = selector.TextSelector(
+    selector.TextSelectorConfig(type=selector.TextSelectorType.URL)
+)
 
-async def async_validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, str]:
-    client = TalaApiClient(async_get_clientsession(hass), data[CONF_URL], data[CONF_TOKEN])
+
+def _normalize_url(value: str) -> str:
+    """Validate and normalize a Tala base URL."""
+    return cv.url(value).rstrip("/")
+
+
+async def async_validate_input(
+    hass: HomeAssistant, data: dict[str, Any]
+) -> dict[str, str]:
+    client = TalaApiClient(
+        async_get_clientsession(hass), data[CONF_URL], data[CONF_TOKEN]
+    )
     snapshot = await client.async_get_snapshot(data[CONF_STATS_DAYS])
     return {
         "title": "Tala",
@@ -28,11 +47,17 @@ async def async_validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dic
 class TalaOptionsFlow(OptionsFlow):
     """Handle options for Tala."""
 
-    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
+            validation_input = {**self.config_entry.data, **user_input}
             try:
-                await async_validate_input(self.hass, {**self.config_entry.data, **user_input})
+                validation_input[CONF_URL] = _normalize_url(validation_input[CONF_URL])
+                await async_validate_input(self.hass, validation_input)
+            except vol.Invalid:
+                errors[CONF_URL] = "invalid_url"
             except TalaAuthenticationError:
                 errors["base"] = "invalid_auth"
             except TalaApiError:
@@ -41,6 +66,8 @@ class TalaOptionsFlow(OptionsFlow):
                 _LOGGER.exception("Unexpected error while updating Tala options")
                 errors["base"] = "unknown"
             else:
+                if CONF_URL in user_input:
+                    user_input[CONF_URL] = validation_input[CONF_URL]
                 return self.async_create_entry(title="", data=user_input)
 
         options = self.config_entry.options or {}
@@ -50,13 +77,17 @@ class TalaOptionsFlow(OptionsFlow):
                 {
                     vol.Optional(
                         CONF_URL,
-                        default=options.get(CONF_URL, self.config_entry.data.get(CONF_URL, "")),
-                    ): vol.All(str, cv.url),
+                        default=options.get(
+                            CONF_URL, self.config_entry.data.get(CONF_URL, "")
+                        ),
+                    ): _URL_SELECTOR,
                     vol.Optional(
                         CONF_STATS_DAYS,
                         default=options.get(
                             CONF_STATS_DAYS,
-                            self.config_entry.data.get(CONF_STATS_DAYS, DEFAULT_STATS_DAYS),
+                            self.config_entry.data.get(
+                                CONF_STATS_DAYS, DEFAULT_STATS_DAYS
+                            ),
                         ),
                     ): vol.All(vol.Coerce(int), vol.Range(min=7, max=365)),
                 }
@@ -74,14 +105,18 @@ class TalaConfigFlow(ConfigFlow, domain=DOMAIN):
     @staticmethod
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
         """Create the options flow."""
-        return TalaOptionsFlow(config_entry)
+        return TalaOptionsFlow()
 
-    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            user_input[CONF_URL] = user_input[CONF_URL].rstrip("/")
             try:
+                user_input[CONF_URL] = _normalize_url(user_input[CONF_URL])
                 info = await async_validate_input(self.hass, user_input)
+            except vol.Invalid:
+                errors[CONF_URL] = "invalid_url"
             except TalaAuthenticationError:
                 errors["base"] = "invalid_auth"
             except TalaApiError:
@@ -98,7 +133,7 @@ class TalaConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_URL): vol.All(str, cv.url),
+                    vol.Required(CONF_URL): _URL_SELECTOR,
                     vol.Required(CONF_TOKEN): str,
                     vol.Required(CONF_STATS_DAYS, default=DEFAULT_STATS_DAYS): vol.All(
                         vol.Coerce(int), vol.Range(min=7, max=365)
