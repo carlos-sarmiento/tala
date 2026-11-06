@@ -169,7 +169,7 @@ The image receives three tags: `latest`, the full Git commit SHA, and the
 shared calendar release tag. The first release on a Chicago-local date is
 `vYYYY.MM.DD`; later releases that day append `-1`, `-2`, and so on. The build
 stamps that calendar tag into the image (`TALA_VERSION` build arg →
-`TALA_APP_VERSION`), so `/api/openapi.json` and MCP `serverInfo` report the real
-version; unstamped local builds report `dev`. When the OpenAPI contract also
-changes, the Python client shares the same Git calendar release tag and maps it
-to a PEP 440 package version.
+`TALA_APP_VERSION`), so `/.well-known/openapi.json` and MCP `serverInfo`
+report the real version; unstamped local builds report `dev`. When the OpenAPI
+contract also changes, the Python client shares the same Git calendar release
+tag and maps it to a PEP 440 package version.

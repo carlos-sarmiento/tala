@@ -123,9 +123,10 @@ Operational guides:
 - [Safe deployment and trusted-proxy contract](docs/deployment.md)
 - [SQLite to PostgreSQL migration](docs/sqlite-to-postgresql.md)
 
-Public API documentation for the active test deployment is available at
-`https://tala.example.com/api/docs`, with the OpenAPI schema at
-`https://tala.example.com/api/openapi.json`.
+The OpenAPI document is public at `GET /.well-known/openapi.json` (and
+`HEAD`), for example `https://tala.example.com/.well-known/openapi.json` on the
+active test deployment. It is the same document as the checked-in client
+snapshot. There are no `/api/docs`, `/api/redoc` or `/api/openapi.json` routes.
 
 The active test deployment for `tala.example.com` is defined in `deploy/`.
 It uses a single container serving the API, MCP, and web client, a persistent

@@ -30,10 +30,11 @@ async def test_health_is_public(client: httpx.AsyncClient) -> None:
     assert response.json() == {"status": "ok"}
 
 
-async def test_openapi_schema_and_interactive_docs_are_public(client: httpx.AsyncClient) -> None:
-    schema = await client.get("/api/openapi.json")
-    swagger = await client.get("/api/docs")
-    redoc = await client.get("/api/redoc")
+async def test_openapi_schema_is_public_at_the_well_known_path(
+    client: httpx.AsyncClient, external_headers: dict[str, str]
+) -> None:
+    # No credential and a non-proxy Host: the document is still public.
+    schema = await client.get("/.well-known/openapi.json", headers=external_headers)
 
     assert schema.status_code == 200
     document = schema.json()
@@ -59,10 +60,6 @@ async def test_openapi_schema_and_interactive_docs_are_public(client: httpx.Asyn
         for method in operation.values():
             parameter_names = {param["name"] for param in method.get("parameters", [])}
             assert "authorization" not in parameter_names
-    assert swagger.status_code == 200
-    assert "/api/openapi.json" in swagger.text
-    assert redoc.status_code == 200
-    assert "/api/openapi.json" in redoc.text
 
 
 async def test_direct_client_requires_bearer_token(

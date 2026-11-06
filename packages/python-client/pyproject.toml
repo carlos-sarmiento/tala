@@ -12,7 +12,7 @@ dependencies = [
 ]
 
 [project.urls]
-Documentation = "https://tala.example.com/api/docs"
+Documentation = "https://tala.example.com/.well-known/openapi.json"
 Repository = "https://github.com/carlos-sarmiento/tala"
 
 [dependency-groups]

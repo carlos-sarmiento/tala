@@ -19,12 +19,19 @@ from .version import APP_VERSION
 
 logger = logging.getLogger("tala.error")
 settings = get_settings()
+
+# The public OpenAPI document (first-party well-known standard): exact path,
+# GET/HEAD only, no authentication, like /health. FastAPI's own /docs, /redoc
+# and /openapi.json routes are disabled.
+OPENAPI_PATH = "/.well-known/openapi.json"
+OPENAPI_CACHE_CONTROL = "public, max-age=300"
+
 app = FastAPI(
     title="Tala API",
     version=APP_VERSION,
-    docs_url="/api/docs",
-    redoc_url="/api/redoc",
-    openapi_url="/api/openapi.json",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
 )
 app.add_middleware(
     CORSMiddleware,
@@ -69,6 +76,11 @@ async def validation_error_handler(
 async def unhandled_error_handler(_request: Request, error: Exception) -> JSONResponse:
     logger.exception("Unhandled application error", exc_info=error)
     return problem_detail(500, "An unexpected error occurred", "internal_error")
+
+
+@app.api_route(OPENAPI_PATH, methods=["GET", "HEAD"], include_in_schema=False)
+def openapi_document() -> JSONResponse:
+    return JSONResponse(app.openapi(), headers={"Cache-Control": OPENAPI_CACHE_CONTROL})
 
 
 @app.get("/health", tags=["system"], operation_id="get_health")
