@@ -28,15 +28,14 @@ auth:
   mcp_bearer_token: "replace-with-a-separate-long-random-mcp-token"
 
   # Trusted access proxies. A request is authenticated without a bearer token
-  # when BOTH hold for the same entry:
-  #   * the direct socket peer address is inside one of `networks`, and
-  #   * the request Host header matches one of `hosts`.
+  # when its direct socket peer address is inside one of `networks`. The
+  # request Host header is not consulted, except that a loopback peer (this
+  # direct development listener) must use a loopback Host such as localhost,
+  # against DNS rebinding. X-Forwarded-For is never read.
   # Direct REST clients that do not match a trusted proxy authenticate with a
-  # managed API token created in Tala Settings instead.
+  # managed API token created in Tala Settings instead. A legacy `hosts` key
+  # still loads but is ignored with a warning.
   trusted_proxies:
     - networks:
         - "127.0.0.1/32"
         - "::1/128"
-      hosts:
-        - "localhost"
-        - "127.0.0.1"

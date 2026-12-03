@@ -106,10 +106,12 @@ bunx playwright install chromium
 Tala authenticates requests two ways, with no auth kill-switch:
 
 - **Trusted proxy.** A request that arrives from a configured proxy network
-  with the expected Host is authenticated without a token. Tala trusts the true
-  socket peer address (it does not honor `X-Forwarded-For`) plus the Host
-  header, both set in `auth.trusted_proxies`. The access proxy authenticates
-  the human, then forwards; the browser bundle carries no secret.
+  (`auth.trusted_proxies`) is authenticated without a token. Tala trusts the
+  true socket peer address alone: it does not honor `X-Forwarded-For`, and it
+  does not consult the Host behind Traefik. On the direct development listener
+  a loopback peer must also use a loopback Host, against DNS rebinding. The
+  access proxy authenticates the human, then forwards; the browser bundle
+  carries no secret.
 - **Managed API tokens.** Direct REST clients that do not match a trusted proxy
   send a named bearer token created in Tala Settings. These reach the full REST
   surface and can be revoked independently. Managing tokens is reserved for the

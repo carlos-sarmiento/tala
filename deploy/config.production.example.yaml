@@ -20,15 +20,11 @@ auth:
   mcp_bearer_token: "replace-with-a-long-random-mcp-token"
 
   # Trust the Traefik access proxy. A request is authenticated without a bearer
-  # token only when its socket peer address is inside the Docker bridge network
-  # AND its Host header is the public name Traefik forwards.
-  #
-  # Set `networks` to the CIDR of the Docker network Traefik shares with this
-  # container (inspect it with: docker network inspect <network> -f
-  # '{{range .IPAM.Config}}{{.Subnet}}{{end}}'). The default bridge pool is under
-  # 172.16.0.0/12; pin the exact /16 your compose/network assigns.
+  # token only when its socket peer address is Traefik's. The request Host is
+  # never consulted, so name Traefik's exact address, not the whole bridge
+  # network: any other container on the bridge would otherwise be trusted.
+  # (inspect it with: docker inspect traefik -f
+  # '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}').
   trusted_proxies:
     - networks:
-        - "192.0.2.0/24"
-      hosts:
-        - "tala.example.com"
+        - "192.0.2.2/32"

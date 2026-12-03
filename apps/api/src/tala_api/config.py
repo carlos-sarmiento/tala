@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import ipaddress
+import logging
 import os
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -22,21 +23,52 @@ DEFAULT_CONFIG_PATH = "config.yaml"
 
 IpNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
 
+logger = logging.getLogger("tala.config")
+
 
 def config_path() -> Path:
     return Path(os.environ.get(CONFIG_ENV_VAR, DEFAULT_CONFIG_PATH))
 
 
 class TrustedProxy(BaseModel):
-    """A network + Host pairing that Tala treats as an authenticated access proxy.
+    """A source network that Tala treats as an authenticated access proxy.
 
     A request is proxy-authenticated when its direct socket peer address falls
-    inside one of ``networks`` AND the request's Host header matches one of
-    ``hosts``. Both conditions must hold for the same entry.
+    inside one of ``networks``. Tala is reached only through Traefik, so the
+    socket peer is the whole trust boundary; the request Host is never
+    consulted. Production names Traefik's exact address (192.0.2.2/32).
+
+    ``hosts`` is still accepted so existing configuration loads, but it is
+    ignored: it once added a Host match that only broke aliases and ports.
     """
 
     networks: list[str] = Field(min_length=1)
-    hosts: list[str] = Field(min_length=1)
+    hosts: list[str] | None = None
+
+    @field_validator("networks")
+    @classmethod
+    def _networks_parse(cls, networks: list[str]) -> list[str]:
+        # Fail at startup, not on the first request. Errors name only the
+        # index: a pasted value can carry something that must not reach logs.
+        for index, network in enumerate(networks):
+            if "%" in network:
+                # A zone ID scopes a link-local address to one interface; the
+                # socket peer is compared without one, so it can never match.
+                raise ValueError(f"networks[{index}] must not carry a zone ID")
+            try:
+                ipaddress.ip_network(network, strict=False)
+            except ValueError:
+                raise ValueError(f"networks[{index}] is not an IP network") from None
+        return networks
+
+    @model_validator(mode="after")
+    def _warn_ignored_hosts(self) -> TrustedProxy:
+        if self.hosts is not None:
+            logger.warning(
+                "auth.trusted_proxies[].hosts is ignored: trust is the socket peer alone; "
+                "remove the key"
+            )
+        return self
 
     def parsed_networks(self) -> list[IpNetwork]:
         return [ipaddress.ip_network(network, strict=False) for network in self.networks]
@@ -50,7 +82,8 @@ class AuthSettings(BaseModel):
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(extra="ignore")
+    # Validation errors reach container logs; never repeat a configured value.
+    model_config = SettingsConfigDict(extra="ignore", hide_input_in_errors=True)
 
     database_url: str
     cors_origins: list[str]

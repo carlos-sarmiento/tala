@@ -46,9 +46,7 @@ auth:
   mcp_bearer_token: "<long random revocable token>"
   trusted_proxies:
     - networks:
-        - "192.0.2.0/24"   # the Docker network Traefik shares with the container
-      hosts:
-        - "tala.example.com"
+        - "192.0.2.2/32"   # Traefik's exact address on the shared network
 ```
 
 `static_dir` points the API at the built web bundle the image copies to
@@ -89,11 +87,25 @@ Tala authenticates every request one of two ways — there is no auth
 kill-switch:
 
 1. **Trusted-proxy authentication.** A request is authenticated without any
-   bearer token when BOTH hold for the same `auth.trusted_proxies` entry: the
-   direct socket peer address is inside one of its `networks`, and the request
-   Host header matches one of its `hosts`. The access proxy authenticates the
-   human and then forwards the request; Tala trusts it by source network and
-   Host. The browser bundle carries no credential.
+   bearer token when its direct socket peer address is inside the `networks`
+   of an `auth.trusted_proxies` entry. The access proxy authenticates the
+   human and then forwards the request; Tala trusts it by socket peer alone.
+   Behind Traefik the request Host header is not consulted, since Traefik
+   has already routed on it, and `X-Forwarded-For` is never read. Name
+   Traefik's exact address rather than the bridge network. A zoned network
+   is refused at
+   startup, an IPv4-mapped peer is unmapped, and a zoned peer is never
+   trusted. An exact mapped entry such as `::ffff:192.0.2.2/128` and an
+   IPv4 entry each match both spellings of their peer. A legacy `hosts` key
+   still loads and is ignored with a warning.
+
+   A loopback peer is the exception: it is the direct development listener
+   (`bun run dev:api`, trusting `127.0.0.1/32` and `::1/128` with no proxy
+   in front), where a page under another DNS name also arrives from loopback.
+   From a loopback peer the Host must be `localhost`, `127.0.0.1` or `::1`
+   (any port), or the request is not trusted. The browser bundle carries no
+   credential.
+
 2. **Managed API tokens.** A direct REST client that does not match a trusted
    proxy authenticates with a named bearer token created in Tala Settings.
    These reach the full REST surface and are individually revocable. Direct
@@ -112,11 +124,12 @@ The access proxy must additionally:
 - Restrict the API service and SQLite file to the private application
   network/host.
 - Preserve the true client connection so Tala sees the real peer address.
-  **Do not** run uvicorn with `--proxy-headers` / `--forwarded-allow-ips`, and
-  do not let anything rewrite `request.client` from `X-Forwarded-For`: the peer
-  address is the trust signal, so an honored forwarded header would let any
-  client spoof proxy authentication. The image's uvicorn command omits those
-  flags deliberately.
+  Run uvicorn with `--no-proxy-headers` and without `--forwarded-allow-ips`,
+  and do not let anything rewrite `request.client` from `X-Forwarded-For`: the
+  peer address is the trust signal, so an honored forwarded header would let
+  any client spoof proxy authentication. Uvicorn's default trusts forwarded
+  headers from loopback, so the image command and `bun run dev:api` both pass
+  `--no-proxy-headers`.
 
 ## Reverse-proxy shape
 
@@ -124,7 +137,7 @@ The exact syntax depends on the access proxy, but the routing contract is:
 
 ```text
 authenticated browser → static web client
-authenticated browser → /api/* → forward from trusted network/Host → API (no token)
+authenticated browser → /api/* → forward from the trusted proxy peer → API (no token)
 REST API client       → /api/* → forward Authorization: Bearer <managed token> → API
 MCP client            → /mcp   → forward Authorization: Bearer <MCP token>     → API
 public health probe   → /health (optional; contains no personal data)
@@ -139,7 +152,7 @@ headers or request bodies.
 - `GET /health` returns `{"status":"ok"}`.
 - A direct (non-proxy) `GET /api/context` without a token returns `401` with
   `WWW-Authenticate: Bearer`.
-- A request through the trusted proxy (matching network + Host) reaches
+- A request through the trusted proxy (its socket peer, under any Host) reaches
   `/api/context` with no token.
 - `GET /mcp` without the MCP token returns `401`; a managed API token on `/mcp`
   also returns `401`.

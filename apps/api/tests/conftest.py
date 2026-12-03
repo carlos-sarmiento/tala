@@ -16,12 +16,17 @@ DATABASE_PATH = API_ROOT / "test-tala.db"
 DATABASE_URL = os.environ.get("TALA_TEST_DATABASE_URL", f"sqlite:///{DATABASE_PATH}")
 
 MCP_TOKEN = "test-mcp-token-0123456789"
-# Requests reaching the app with this Host are treated as arriving through the
-# trusted proxy (paired with the loopback peer address httpx.ASGITransport uses).
+# Trust is the socket peer alone (the request Host is never consulted). The
+# trusted proxy is a NON-loopback address, like Traefik's 192.0.2.2 in
+# production, so no test passes merely because the peer is loopback.
+TRUSTED_PROXY = "192.0.2.2"
+# A direct, non-proxy client on the same network: token auth applies to it.
+EXTERNAL_PEER = "192.0.2.9"
+# Test-only header that sets the ASGI socket peer for one request. The
+# transport consumes it before the app runs, so the app never sees it.
+PEER_HEADER = "x-test-peer"
+# Kept as the base URL host; any Host works from the proxy.
 TRUSTED_HOST = "test"
-# Any other Host makes the same peer look like a direct, non-proxy client, so
-# token-based auth is exercised for real.
-EXTERNAL_HOST = "external.invalid"
 
 from tala_api import config  # noqa: E402
 
@@ -32,12 +37,7 @@ config.use_settings(
         static_dir=None,
         auth=config.AuthSettings(
             mcp_bearer_token=MCP_TOKEN,
-            trusted_proxies=[
-                config.TrustedProxy(
-                    networks=["127.0.0.1/32", "::1/128"],
-                    hosts=[TRUSTED_HOST, "testserver", "localhost"],
-                )
-            ],
+            trusted_proxies=[config.TrustedProxy(networks=[f"{TRUSTED_PROXY}/32"])],
         ),
     )
 )
@@ -70,11 +70,33 @@ def anyio_backend() -> str:
     return "asyncio"
 
 
+class PeerTransport(httpx.ASGITransport):
+    """ASGITransport whose socket peer defaults to the trusted proxy.
+
+    A request may name another peer with PEER_HEADER; the header is removed
+    before the app sees the request.
+    """
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        peer = request.headers.pop(PEER_HEADER, TRUSTED_PROXY)
+        inner = self.app
+
+        async def with_peer(scope, receive, send):  # type: ignore[no-untyped-def]
+            if scope["type"] == "http":
+                scope = {**scope, "client": (peer, 40000)}
+            await inner(scope, receive, send)
+
+        self.app = with_peer
+        try:
+            return await super().handle_async_request(request)
+        finally:
+            self.app = inner
+
+
 @pytest.fixture
 async def client(migrated_database: None) -> AsyncIterator[httpx.AsyncClient]:
-    # base_url host is TRUSTED_HOST, so requests default to trusted-proxy auth;
-    # httpx.ASGITransport reports the peer address as 127.0.0.1.
-    transport = httpx.ASGITransport(app=app)
+    # Requests default to the trusted proxy's peer address (192.0.2.2).
+    transport = PeerTransport(app=app)
     async with httpx.AsyncClient(
         transport=transport, base_url=f"http://{TRUSTED_HOST}"
     ) as test_client:
@@ -84,14 +106,14 @@ async def client(migrated_database: None) -> AsyncIterator[httpx.AsyncClient]:
 @pytest.fixture
 def trusted_headers() -> dict[str, str]:
     # Requests through the trusted proxy carry no bearer token; the empty header
-    # set relies on the default TRUSTED_HOST + loopback peer to authenticate.
+    # set relies on the default trusted-proxy peer to authenticate.
     return {}
 
 
 @pytest.fixture
 def external_headers() -> dict[str, str]:
     # Marks a request as a direct, non-proxy client so bearer-token auth applies.
-    return {"host": EXTERNAL_HOST}
+    return {PEER_HEADER: EXTERNAL_PEER}
 
 
 @pytest.fixture
@@ -111,4 +133,4 @@ async def home_assistant_headers(
     assert response.status_code == 201
     # Present the managed token from a non-proxy client so the token itself does
     # the authenticating (a proxy request would be authorized regardless).
-    return {"Authorization": f"Bearer {response.json()['token']}", "host": EXTERNAL_HOST}
+    return {"Authorization": f"Bearer {response.json()['token']}", PEER_HEADER: EXTERNAL_PEER}

@@ -15,6 +15,8 @@ from .database import get_session
 from .errors import ApplicationError
 from .models import ApiToken
 
+IpNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
+
 # Modeling bearer auth as an HTTPBearer security scheme (rather than a raw
 # Authorization header parameter) gives the OpenAPI document a real
 # components.securitySchemes entry and per-operation security requirements.
@@ -31,34 +33,91 @@ def hash_api_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def _host_without_port(host_header: str) -> str:
-    host = host_header.strip()
-    if host.startswith("["):  # bracketed IPv6 literal, e.g. [::1]:8000
+# A loopback peer is a process on this machine, which includes a browser on the
+# documented direct development listener (no proxy in front). For it the Host is
+# the only defence against DNS rebinding, so it must be a loopback name.
+_LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
+def _peer_address(request: Request) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+    client = request.client
+    if client is None:
+        return None
+    raw = client.host.strip()
+    if raw.startswith("[") and raw.endswith("]"):
+        raw = raw[1:-1]
+    # A zoned peer is never trusted. It is refused before any unmapping, which
+    # would drop the zone and let a scoped peer match a zoneless network.
+    if "%" in raw:
+        return None
+    try:
+        return ipaddress.ip_address(raw)
+    except ValueError:
+        return None
+
+
+_MAPPED_IPV4 = ipaddress.IPv6Network("::ffff:0:0/96")
+
+
+def _normalized(
+    peer: ipaddress.IPv4Address | ipaddress.IPv6Address,
+) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
+    # A dual-stack listener reports 192.0.2.2 as ::ffff:192.0.2.2. That is
+    # the IPv4 peer, so it is matched only as IPv4: an IPv6 rule such as ::/0
+    # names IPv6 peers and does not admit it.
+    if isinstance(peer, ipaddress.IPv6Address) and peer.ipv4_mapped is not None:
+        return peer.ipv4_mapped
+    return peer
+
+
+def _as_ipv4(network: IpNetwork) -> IpNetwork:
+    # A configured mapped prefix (inside ::ffff:0:0/96), such as an existing
+    # exact ::ffff:192.0.2.2/128 entry, names the IPv4 range it carries. Any
+    # other network is compared as written.
+    if isinstance(network, ipaddress.IPv6Network) and network.subnet_of(_MAPPED_IPV4):
+        mapped = network.network_address.ipv4_mapped
+        assert mapped is not None
+        return ipaddress.IPv4Network(f"{mapped}/{network.prefixlen - 96}")
+    return network
+
+
+def _host_name(host_header: str) -> str:
+    host = host_header.strip().lower()
+    if host.startswith("["):
         return host[1 : host.index("]")] if "]" in host else host
-    if host.count(":") == 1:  # host:port
+    if host.count(":") == 1:
         return host.rsplit(":", 1)[0]
-    return host  # bare hostname or bracket-less IPv6 (no port)
+    return host
 
 
 def is_proxy_authenticated(request: Request) -> bool:
-    """True when the request arrives through a configured trusted access proxy.
+    """True when the request arrives directly from a configured trusted proxy.
 
-    Both conditions must hold for the same trusted-proxy entry: the direct socket
-    peer address falls inside one of its networks, and the request Host matches
-    one of its hosts. The peer address comes straight from the socket — the app
-    deliberately does not honor X-Forwarded-For, so this signal cannot be spoofed
-    by an upstream header.
+    Trust is the socket peer. Tala is reached through Traefik, so Traefik's
+    exact address is the boundary and the request Host is not consulted for it:
+    aliases, internal names, ports and case all reach the same decision,
+    because Traefik has already routed on Host.
+
+    The one exception is a loopback peer, which is the direct development
+    listener (or a local process) with no proxy in front. There a browser under
+    an attacker's DNS name also arrives from loopback, so the Host must be a
+    loopback name.
+
+    The peer comes straight from the socket. Uvicorn runs with
+    --no-proxy-headers, and the app never reads X-Forwarded-For, so a header
+    cannot name a trusted peer.
     """
-    client = request.client
-    if client is None:
+    peer = _peer_address(request)
+    if peer is None:
         return False
-    try:
-        peer = ipaddress.ip_address(client.host)
-    except ValueError:
+    peer = _normalized(peer)
+    if peer.is_loopback and (_host_name(request.headers.get("host", "")) not in _LOOPBACK_HOSTS):
         return False
-    host = _host_without_port(request.headers.get("host", ""))
     for entry in get_settings().auth.trusted_proxies:
-        if host in entry.hosts and any(peer in network for network in entry.parsed_networks()):
+        if any(
+            peer.version == network.version and peer in network
+            for network in map(_as_ipv4, entry.parsed_networks())
+        ):
             return True
     return False
 

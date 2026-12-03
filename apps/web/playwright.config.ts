@@ -57,7 +57,7 @@ export default defineConfig({
         `export TALA_CONFIG=${configPath} && ` +
         `cd ../api && uv run alembic upgrade head && ` +
         `uv run tala-seed && ` +
-        `uv run uvicorn tala_api.main:app --host 127.0.0.1 --port 8000`,
+        `uv run uvicorn tala_api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers`,
       url: "http://127.0.0.1:8000/health",
       reuseExistingServer: false,
       timeout: 120_000,

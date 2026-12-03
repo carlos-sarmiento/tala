@@ -4,10 +4,7 @@ from datetime import date, timedelta
 
 import httpx
 import pytest
-
-# A Host that is not in the test trusted-proxy config, so requests carrying it are
-# treated as direct (non-proxy) clients and must authenticate with a bearer token.
-EXTERNAL_HOST = "external.invalid"
+from conftest import EXTERNAL_PEER, PEER_HEADER, PeerTransport
 
 pytestmark = pytest.mark.anyio
 
@@ -117,7 +114,10 @@ async def test_ui_can_create_list_use_and_revoke_multiple_api_tokens(
 
     # Present the managed token from a direct (non-proxy) client so bearer auth
     # is exercised rather than the trusted-proxy shortcut.
-    bearer_headers = {"Authorization": f"Bearer {first.json()['token']}", "host": EXTERNAL_HOST}
+    bearer_headers = {
+        "Authorization": f"Bearer {first.json()['token']}",
+        PEER_HEADER: EXTERNAL_PEER,
+    }
     context = await client.get("/api/context", headers=bearer_headers)
     home_assistant = await client.get(
         "/api/home-assistant/snapshot?stats_days=30", headers=bearer_headers
@@ -134,7 +134,7 @@ async def test_ui_can_create_list_use_and_revoke_multiple_api_tokens(
     denied = await client.get("/api/context", headers=bearer_headers)
     still_allowed = await client.get(
         "/api/context",
-        headers={"Authorization": f"Bearer {second.json()['token']}", "host": EXTERNAL_HOST},
+        headers={"Authorization": f"Bearer {second.json()['token']}", PEER_HEADER: EXTERNAL_PEER},
     )
     assert revoked.status_code == 204
     assert denied.status_code == 401
@@ -175,7 +175,7 @@ async def test_api_token_records_last_used_on_authentication(
 
     used = await client.get(
         "/api/context",
-        headers={"Authorization": f"Bearer {created.json()['token']}", "host": EXTERNAL_HOST},
+        headers={"Authorization": f"Bearer {created.json()['token']}", PEER_HEADER: EXTERNAL_PEER},
     )
     assert used.status_code == 200
 
@@ -213,7 +213,7 @@ async def test_access_token_management_is_trusted_proxy_only(
         "/api/access-tokens", headers=trusted_headers, json={"name": "Management probe"}
     )
     assert created.status_code == 201
-    managed = {"Authorization": f"Bearer {created.json()['token']}", "host": EXTERNAL_HOST}
+    managed = {"Authorization": f"Bearer {created.json()['token']}", PEER_HEADER: EXTERNAL_PEER}
 
     proxy_list = await client.get("/api/access-tokens", headers=trusted_headers)
     managed_list = await client.get("/api/access-tokens", headers=managed)
@@ -974,7 +974,7 @@ async def test_unhandled_errors_return_the_problem_envelope(
         raise RuntimeError("boom secret internals")
 
     monkeypatch.setattr(routes, "get_profile", boom)
-    transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
+    transport = PeerTransport(app=app, raise_app_exceptions=False)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as raw_client:
         response = await raw_client.get("/api/context", headers=trusted_headers)
 

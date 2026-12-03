@@ -42,7 +42,8 @@ habits = list_habits.sync(client=client)
 ```
 
 Use the plain `Client` (no token) only when Tala's trusted access proxy
-authenticates the caller by network and Host:
+authenticates the caller by its socket peer address (the request Host does not
+matter):
 
 ```python
 from tala_api_client import Client
