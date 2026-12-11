@@ -6,9 +6,15 @@ dependencies = [
   "homeassistant==2026.3.4",
   "pytest>=9.0.2",
   "ruff==0.16.0",
+  # orjson has unpatched heap overflows (CVE-2026-120506, CVE-2026-120505); the
+  # meteorjson-orjson shim serves every "import orjson" (Home Assistant's included)
+  # from meteorjson, and [tool.uv] keeps upstream orjson out of the environment.
+  "meteorjson==3.13.0",
+  "meteorjson-orjson==0.1.0",
 ]
 
 [tool.uv]
+exclude-dependencies = ["orjson"]
 package = false
 
 [tool.pytest.ini_options]
