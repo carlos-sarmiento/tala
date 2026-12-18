@@ -47,7 +47,7 @@ class TalaServiceEntity(TalaEntity):
         return DeviceInfo(
             identifiers={(DOMAIN, f"service_{profile['id']}")},
             name="Tala",
-            manufacturer="Oripoto",
+            manufacturer="Tala",
             model="Habit service",
             entry_type=DeviceEntryType.SERVICE,
             configuration_url=self.configuration_url,
@@ -81,7 +81,7 @@ class TalaHabitEntity(TalaEntity):
         return DeviceInfo(
             identifiers={(DOMAIN, self.habit_id)},
             name=habit["name"] if habit else self.habit_id,
-            manufacturer="Oripoto",
+            manufacturer="Tala",
             model=f"{habit['type'].title()} habit" if habit else "Habit",
             configuration_url=self.configuration_url,
         )

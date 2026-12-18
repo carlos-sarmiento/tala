@@ -4,38 +4,43 @@ Tala contains private behavioral and health-adjacent data. The browser, REST
 API, and MCP endpoint must never be exposed as an unauthenticated public
 application.
 
-## Active deployment
+## Deployment shape
 
-The active instance is `https://tala.example.com`. It is deployed from
-`deploy/` as:
+Tala ships as one container image, `ghcr.io/carlos-sarmiento/tala`, built from
+`deploy/Dockerfile`. A typical deployment at `https://tala.example.com` has:
 
 - `tala`: a single container running FastAPI, Alembic, SQLAlchemy, SQLite,
   and MCP, and serving the built Vite web client from the same process;
-- `tala-data`: persistent Docker volume mounted at `/var/lib/tala`, holding
-  both the SQLite database and `config.yaml`;
-- one Traefik Docker-label router matching the host and forwarding
-  everything to port `8000`.
+- `tala-data`: a persistent volume mounted at `/var/lib/tala`, holding the
+  SQLite database and `config.yaml`;
+- an authenticating reverse proxy (for example Caddy or nginx with an
+  identity-aware forward-auth layer) that matches the host and forwards
+  everything to port `8000` on a private network.
 
-Redeploy from the repository root with:
-
-```bash
-./deploy/deploy.sh
-```
-
-Check health and recent API logs with:
+A minimal Docker example, run from a directory holding your
+`config.production.yaml`:
 
 ```bash
-./deploy/status.sh
+docker volume create tala-data
+docker run -d --name tala \
+  --network your-proxy-network \
+  -v tala-data:/var/lib/tala \
+  -v "$PWD/config.production.yaml:/var/lib/tala/config.yaml:ro" \
+  ghcr.io/carlos-sarmiento/tala:latest
 ```
+
+Do not publish port `8000` on the host; only the access proxy should reach it.
+Check health with `docker inspect --format '{{.State.Health.Status}}' tala` and
+read recent logs with `docker logs --tail 100 tala`.
 
 ## Configuration
 
 All configuration lives in a YAML file located by the `TALA_CONFIG` environment
 variable (default `./config.yaml`). The container image sets
 `TALA_CONFIG=/var/lib/tala/config.yaml`, so the config rides alongside the
-database on the `tala-data` volume. `deploy.sh` bind-mounts
-`deploy/config.production.yaml` (gitignored) there read-only; start from
-`deploy/config.production.example.yaml`.
+database on the `tala-data` volume. Mount your configuration file there
+read-only, starting from `deploy/config.production.example.yaml` (copies named
+`deploy/config.production.yaml` are gitignored).
 
 ```yaml
 database_url: "sqlite:////var/lib/tala/tala.db"
@@ -46,7 +51,7 @@ auth:
   mcp_bearer_token: "<long random revocable token>"
   trusted_proxies:
     - networks:
-        - "192.0.2.2/32"   # Traefik's exact address on the shared network
+        - "192.0.2.10/32"   # the access proxy's exact address on the shared network
 ```
 
 `static_dir` points the API at the built web bundle the image copies to
@@ -55,8 +60,8 @@ the client. The container builds the browser bundle with an empty
 `VITE_API_BASE_URL`, so every frontend request is a relative same-origin
 `/api/...` URL.
 
-`deploy.sh` refuses to start unless the config file exists and defines
-`auth.mcp_bearer_token`.
+The API refuses to start unless the config file exists and defines
+`auth.mcp_bearer_token` (at least 16 characters).
 
 Run migrations before starting the API (the container entrypoint already runs
 `alembic upgrade head`):
@@ -90,12 +95,14 @@ kill-switch:
    bearer token when its direct socket peer address is inside the `networks`
    of an `auth.trusted_proxies` entry. The access proxy authenticates the
    human and then forwards the request; Tala trusts it by socket peer alone.
-   Behind Traefik the request Host header is not consulted, since Traefik
-   has already routed on it, and `X-Forwarded-For` is never read. Name
-   Traefik's exact address rather than the bridge network. A zoned network
+   Behind the proxy the request Host header is not consulted, since the
+   proxy has already routed on it, and `X-Forwarded-For` is never read. Name
+   the proxy's exact address rather than the whole bridge network: every
+   other container or host inside a trusted network is treated as an
+   authenticated user. A zoned network
    is refused at
    startup, an IPv4-mapped peer is unmapped, and a zoned peer is never
-   trusted. An exact mapped entry such as `::ffff:192.0.2.2/128` and an
+   trusted. An exact mapped entry such as `::ffff:192.0.2.10/128` and an
    IPv4 entry each match both spellings of their peer. A legacy `hosts` key
    still loads and is ignored with a warning.
 
@@ -121,6 +128,9 @@ satisfy it.
 The access proxy must additionally:
 
 - Terminate TLS and redirect plaintext HTTP to HTTPS.
+- Authenticate every request it forwards to Tala, including `/api/*`:
+  any request arriving from the proxy's address without a bearer token is
+  treated as the owner.
 - Restrict the API service and SQLite file to the private application
   network/host.
 - Preserve the true client connection so Tala sees the real peer address.
@@ -174,15 +184,14 @@ file-level backup of the SQLite database cannot leak a usable token.
 
 ## Published images
 
-Every push to `main` publishes one image to the container registry:
+The CI workflow publishes the container image to
+`ghcr.io/carlos-sarmiento/tala`:
 
-- `ghcr.io/carlos-sarmiento/tala`
+- every push to `main` is tagged `latest` and with the full Git commit SHA;
+- every calendar release tag (`vYYYY.MM.DD`, then `vYYYY.MM.DD-1`, `-2`, and
+  so on for later releases on the same day) is also published under that tag.
 
-The image receives three tags: `latest`, the full Git commit SHA, and the
-shared calendar release tag. The first release on a Chicago-local date is
-`vYYYY.MM.DD`; later releases that day append `-1`, `-2`, and so on. The build
-stamps that calendar tag into the image (`TALA_VERSION` build arg →
+The build stamps the calendar tag into the image (`TALA_VERSION` build arg →
 `TALA_APP_VERSION`), so `/.well-known/openapi.json` and MCP `serverInfo`
-report the real version; unstamped local builds report `dev`. When the OpenAPI
-contract also changes, the Python client shares the same Git calendar release
-tag and maps it to a PEP 440 package version.
+report the real version; `main` and local builds report `dev`. The same tag
+publishes the Python client; see [the Python client guide](python-client.md).

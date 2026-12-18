@@ -1,8 +1,8 @@
 """Trusted-proxy auth is the socket peer alone; the request Host never matters.
 
-Tala is reached only through Traefik. The test proxy is a non-loopback address
-(192.0.2.2, Traefik's production address) so nothing passes merely because
-the peer is loopback.
+Tala is reached only through an authenticating reverse proxy. The test proxy is
+a non-loopback documentation address (192.0.2.10) so nothing passes merely
+because the peer is loopback.
 """
 
 from __future__ import annotations
@@ -50,7 +50,13 @@ pytestmark = pytest.mark.anyio
 
 @pytest.mark.parametrize(
     "host",
-    ["tala.example.com", "tala.test:8000", "TALA.EXAMPLE.COM", "[::1]:8000", "unrelated.example"],
+    [
+        "tala.example.com",
+        "tala.test:8000",
+        "TALA.EXAMPLE.COM",
+        "[::1]:8000",
+        "unrelated.example",
+    ],
 )
 async def test_any_host_from_the_proxy_is_trusted(client: httpx.AsyncClient, host: str) -> None:
     # Aliases, internal names, ports and case all reach the same trust decision.
@@ -75,23 +81,23 @@ async def test_forwarded_headers_from_a_direct_peer_are_ignored(
         "/api/context",
         headers={
             PEER_HEADER: EXTERNAL_PEER,
-            "x-forwarded-for": "192.0.2.2",
-            "x-real-ip": "192.0.2.2",
-            "forwarded": "for=192.0.2.2",
+            "x-forwarded-for": "192.0.2.10",
+            "x-real-ip": "192.0.2.10",
+            "forwarded": "for=192.0.2.10",
         },
     )
     assert response.status_code == 401
 
 
 async def test_ipv4_mapped_proxy_peer_is_trusted(client: httpx.AsyncClient) -> None:
-    # A dual-stack listener reports the proxy as ::ffff:192.0.2.2.
-    response = await client.get("/api/context", headers={PEER_HEADER: "::ffff:192.0.2.2"})
+    # A dual-stack listener reports the proxy as ::ffff:192.0.2.10.
+    response = await client.get("/api/context", headers={PEER_HEADER: "::ffff:192.0.2.10"})
     assert response.status_code == 200
 
 
 async def test_zoned_peer_is_not_trusted(client: httpx.AsyncClient) -> None:
-    # Unmapping would drop the zone and match 192.0.2.2; it is refused first.
-    response = await client.get("/api/context", headers={PEER_HEADER: "::ffff:192.0.2.2%eth0"})
+    # Unmapping would drop the zone and match 192.0.2.10; it is refused first.
+    response = await client.get("/api/context", headers={PEER_HEADER: "::ffff:192.0.2.10%eth0"})
     assert response.status_code == 401
 
 
@@ -114,16 +120,16 @@ def test_legacy_hosts_key_still_loads_and_is_ignored(caplog: pytest.LogCaptureFi
     logger.disabled = False
     try:
         with caplog.at_level(logging.WARNING, logger="tala.config"):
-            proxy = config.TrustedProxy(networks=["192.0.2.2/32"], hosts=["tala.example.com"])
+            proxy = config.TrustedProxy(networks=["192.0.2.10/32"], hosts=["tala.example.com"])
     finally:
         logger.disabled = previous_disabled
-    assert [str(n) for n in proxy.parsed_networks()] == ["192.0.2.2/32"]
+    assert [str(n) for n in proxy.parsed_networks()] == ["192.0.2.10/32"]
     assert "hosts is ignored" in caplog.text
     assert "tala.example.com" not in caplog.text
 
 
 def test_hosts_key_is_optional() -> None:
-    assert config.TrustedProxy(networks=["192.0.2.2/32"]).hosts is None
+    assert config.TrustedProxy(networks=["192.0.2.10/32"]).hosts is None
 
 
 @pytest.mark.parametrize(
@@ -149,10 +155,10 @@ def test_bad_networks_fail_at_startup_without_echo(network: str, message: str) -
 @pytest.mark.parametrize(
     ("network", "peer"),
     [
-        ("::ffff:192.0.2.2/128", "::ffff:192.0.2.2"),
-        ("::ffff:192.0.2.2/128", "192.0.2.2"),
-        ("192.0.2.2/32", "::ffff:192.0.2.2"),
-        ("192.0.2.2/32", "192.0.2.2"),
+        ("::ffff:192.0.2.10/128", "::ffff:192.0.2.10"),
+        ("::ffff:192.0.2.10/128", "192.0.2.10"),
+        ("192.0.2.10/32", "::ffff:192.0.2.10"),
+        ("192.0.2.10/32", "192.0.2.10"),
     ],
 )
 async def test_mapped_and_plain_entries_match_either_peer_spelling(
@@ -167,15 +173,15 @@ async def test_mapped_and_plain_entries_match_either_peer_spelling(
 async def test_mapped_entry_does_not_admit_a_neighbour(
     client: httpx.AsyncClient, trust: None
 ) -> None:
-    config.use_settings(_trusting("::ffff:192.0.2.2/128"))
-    for peer in ("192.0.2.9", "::ffff:192.0.2.9"):
+    config.use_settings(_trusting("::ffff:192.0.2.10/128"))
+    for peer in ("192.0.2.20", "::ffff:192.0.2.20"):
         response = await client.get("/api/access-tokens", headers={PEER_HEADER: peer})
         assert response.status_code == 401, peer
 
 
 @pytest.mark.parametrize("network", ["::/0", "64:ff9b::/96", "2001:db8::/32", "::ffff:0:0/95"])
 @pytest.mark.parametrize(
-    "peer", ["192.0.2.2", "::ffff:192.0.2.2", "203.0.113.7", "::ffff:203.0.113.7"]
+    "peer", ["192.0.2.10", "::ffff:192.0.2.10", "203.0.113.7", "::ffff:203.0.113.7"]
 )
 async def test_ipv4_peer_stays_outside_an_ipv6_only_rule(
     client: httpx.AsyncClient, trust: None, network: str, peer: str
@@ -189,12 +195,12 @@ async def test_ipv4_peer_stays_outside_an_ipv6_only_rule(
 
 
 async def test_mapped_prefix_names_its_ipv4_range(client: httpx.AsyncClient, trust: None) -> None:
-    config.use_settings(_trusting("::ffff:192.0.2.0/112"))
+    config.use_settings(_trusting("::ffff:192.0.2.0/120"))
     for peer, status in (
-        ("192.0.2.9", 200),
-        ("::ffff:192.0.2.9", 200),
-        ("198.51.100.2", 401),
-        ("::ffff:198.51.100.2", 401),
+        ("192.0.2.20", 200),
+        ("::ffff:192.0.2.20", 200),
+        ("198.51.100.10", 401),
+        ("::ffff:198.51.100.10", 401),
     ):
         response = await client.get("/api/access-tokens", headers={PEER_HEADER: peer})
         assert response.status_code == status, peer
@@ -256,7 +262,7 @@ async def _serve_and_ask(proxy_headers: bool) -> int:
         async with httpx.AsyncClient() as real:
             response = await real.get(
                 f"http://127.0.0.1:{port}/api/access-tokens",
-                headers={"host": "localhost", "x-forwarded-for": "192.0.2.2"},
+                headers={"host": "localhost", "x-forwarded-for": "192.0.2.10"},
             )
         return response.status_code
     finally:
@@ -265,9 +271,9 @@ async def _serve_and_ask(proxy_headers: bool) -> int:
 
 
 async def test_forwarded_for_does_not_change_the_peer_at_the_server(trust: None) -> None:
-    # A real Uvicorn server on loopback, trusting only Traefik's address. The
-    # client is 127.0.0.1 and claims 192.0.2.2 in X-Forwarded-For.
-    config.use_settings(_trusting("192.0.2.2/32"))
+    # A real Uvicorn server on loopback, trusting only the proxy's address. The
+    # client is 127.0.0.1 and claims 192.0.2.10 in X-Forwarded-For.
+    config.use_settings(_trusting("192.0.2.10/32"))
     assert await _serve_and_ask(proxy_headers=False) == 401
     # Control: Uvicorn's default would have believed the header.
     assert await _serve_and_ask(proxy_headers=True) == 200

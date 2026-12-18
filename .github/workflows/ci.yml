@@ -1,0 +1,162 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - uses: astral-sh/setup-uv@v7
+
+      - name: Install JavaScript dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Unit tests (API, web, Python client, Home Assistant)
+        run: bun run test
+
+      - name: OpenAPI snapshot and generated client are in sync
+        run: bun run client:check
+
+      - name: Build web client and Python client
+        run: bun run build
+
+      - name: Install Playwright Chromium
+        run: bunx playwright install --with-deps chromium
+        working-directory: apps/web
+
+      - name: Browser tests
+        run: bun run test:e2e
+
+  release-version:
+    name: Release version
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    outputs:
+      release_tag: ${{ steps.version.outputs.release_tag }}
+      package_version: ${{ steps.version.outputs.package_version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+
+      - name: Parse calendar release tag
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          uv run --no-project python - "$TAG" >> "$GITHUB_OUTPUT" <<'PY'
+          import sys
+          sys.path.insert(0, "scripts")
+          from calendar_release import version_from_tag
+          version = version_from_tag(sys.argv[1])
+          print(f"release_tag={version.release_tag}")
+          print(f"package_version={version.package_version}")
+          PY
+
+  image:
+    name: Publish container image
+    needs: [verify, release-version]
+    if: >-
+      always() && needs.verify.result == 'success' &&
+      github.repository == 'carlos-sarmiento/tala' &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+       (github.ref_type == 'tag' && needs.release-version.result == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/carlos-sarmiento/tala
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select tags
+        id: tags
+        env:
+          RELEASE_TAG: ${{ needs.release-version.outputs.release_tag }}
+        run: |
+          if [ -n "$RELEASE_TAG" ]; then
+            echo "tags=$IMAGE:$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+            echo "version=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          else
+            printf 'tags=%s:latest,%s:%s\n' "$IMAGE" "$IMAGE" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            echo "version=dev" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/Dockerfile
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          build-args: |
+            TALA_VERSION=${{ steps.tags.outputs.version }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/carlos-sarmiento/tala
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=AGPL-3.0-or-later
+
+  python-client:
+    name: Publish Python client
+    needs: [verify, release-version]
+    if: github.ref_type == 'tag' && github.repository == 'carlos-sarmiento/tala'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: pypi
+      url: https://pypi.org/project/tala-api-client/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+
+      - name: Stamp the release version
+        working-directory: packages/python-client
+        env:
+          PACKAGE_VERSION: ${{ needs.release-version.outputs.package_version }}
+        run: uv version --frozen "$PACKAGE_VERSION"
+
+      - name: Build wheel and sdist
+        run: uv build --directory packages/python-client --out-dir "$GITHUB_WORKSPACE/dist"
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/

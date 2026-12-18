@@ -6,20 +6,11 @@ OpenAPI contract and this SDK.
 
 ## Install
 
+The client is published to PyPI as `tala-api-client` (the `tala` name on PyPI
+belongs to an unrelated project):
+
 ```bash
-uv add --index https://pypi.org/simple tala-api-client
-```
-
-Projects that use a package index regularly should configure a named explicit index:
-
-```toml
-[[tool.uv.index]]
-name = "oripoto"
-url = "https://pypi.org/simple"
-explicit = true
-
-[tool.uv.sources]
-tala-api-client = { index = "oripoto" }
+uv add tala-api-client
 ```
 
 ## Basic use
@@ -71,20 +62,30 @@ The release invariant is: **every OpenAPI contract change produces a new client 
 1. `scripts/export-openapi.py` serializes `app.openapi()` with stable ordering.
 2. `packages/python-client/openapi.json` is the canonical committed snapshot.
 3. `scripts/generate-python-client.sh` uses pinned `openapi-python-client==0.29.0` templates.
-4. The verification workflow regenerates everything and fails on any snapshot or source drift.
-5. A push to `main` that changes the snapshot triggers `publish-python-client.yml`.
-6. The workflow selects `vYYYY.MM.DD` for the first release of a Chicago-local day, then
-   `vYYYY.MM.DD-1`, `-2`, and so on for later releases that day.
-7. The Python distribution uses the PEP 440 equivalent: `YYYY.MM.DD`, then
-   `YYYY.MM.DD.1`, `.2`, and so on.
-8. The workflow builds wheel and sdist artifacts, publishes them to
-   `https://upload.pypi.org/legacy/`, and tags the commit.
+4. The CI workflow regenerates everything and fails on any snapshot or source drift.
+5. A maintainer cuts a release by pushing a calendar tag. The first release of a
+   Chicago-local day is `vYYYY.MM.DD`, then `vYYYY.MM.DD-1`, `-2`, and so on.
+   `scripts/calendar_release.py` selects the next tag:
 
-If a calendar tag already points at the workflow commit, retries reuse it
-even on a later day. Python registries normalize zero-padded release
-segments, so registry UIs may display `2026.7.12.1` even though the Tala
-release tag is exactly `v2026.07.12-1`. The workflow uses the repository's
-`PACKAGE_PUSH_TOKEN` secret.
+   ```bash
+   git fetch --tags
+   uv run --no-project python scripts/calendar_release.py \
+     --date "$(TZ=America/Chicago date +%F)" --tags-file <(git tag --list 'v*')
+   scripts/tag-calendar-release.sh vYYYY.MM.DD
+   ```
+
+6. The tag runs the CI workflow, which verifies the tree, then publishes the
+   version-stamped container image and the Python client. The Python
+   distribution uses the PEP 440 equivalent: `YYYY.MM.DD`, then
+   `YYYY.MM.DD.1`, `.2`, and so on.
+7. The client is uploaded to PyPI with
+   [trusted publishing](https://docs.pypi.org/trusted-publishers/) from the
+   `pypi` GitHub environment; no API token is stored in the repository.
+
+Python registries normalize zero-padded release segments, so PyPI may display
+`2026.7.12.1` even though the Tala release tag is exactly `v2026.07.12-1`.
+The workflow can also be started manually (`workflow_dispatch`) on an existing
+calendar tag to retry a failed publish.
 
 ## Making an API change
 
@@ -97,5 +98,5 @@ bun run client:test
 git add packages/python-client
 ```
 
-Do not manually edit generated files. If a client-only fix is needed without a contract change,
-use the workflow's manual dispatch after updating the generator or package configuration.
+Do not manually edit generated files. A client-only fix without a contract change is released
+the same way, by pushing a new calendar tag.

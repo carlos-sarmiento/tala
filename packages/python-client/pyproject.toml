@@ -3,8 +3,10 @@ name = "tala-api-client"
 version = "0.0.0"
 description = "Generated typed Python client for the Tala API"
 readme = "README.md"
+license = "LGPL-3.0-or-later"
+license-files = ["COPYING", "COPYING.LESSER"]
 requires-python = ">=3.11"
-authors = [{ name = "Oripoto" }]
+authors = [{ name = "Carlos G. Sarmiento", email = "carlos@sarmiento.io" }]
 keywords = ["tala", "habits", "openapi", "sdk"]
 dependencies = [
   "attrs>=22.2.0",
@@ -12,7 +14,7 @@ dependencies = [
 ]
 
 [project.urls]
-Documentation = "https://tala.example.com/.well-known/openapi.json"
+Documentation = "https://github.com/carlos-sarmiento/tala/blob/main/docs/python-client.md"
 Repository = "https://github.com/carlos-sarmiento/tala"
 
 [dependency-groups]

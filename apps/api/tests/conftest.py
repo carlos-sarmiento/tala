@@ -17,11 +17,11 @@ DATABASE_URL = os.environ.get("TALA_TEST_DATABASE_URL", f"sqlite:///{DATABASE_PA
 
 MCP_TOKEN = "test-mcp-token-0123456789"
 # Trust is the socket peer alone (the request Host is never consulted). The
-# trusted proxy is a NON-loopback address, like Traefik's 192.0.2.2 in
-# production, so no test passes merely because the peer is loopback.
-TRUSTED_PROXY = "192.0.2.2"
+# trusted proxy is a NON-loopback address, like a reverse proxy at 192.0.2.10 (a
+# documentation address), so no test passes merely because the peer is loopback.
+TRUSTED_PROXY = "192.0.2.10"
 # A direct, non-proxy client on the same network: token auth applies to it.
-EXTERNAL_PEER = "192.0.2.9"
+EXTERNAL_PEER = "192.0.2.20"
 # Test-only header that sets the ASGI socket peer for one request. The
 # transport consumes it before the app runs, so the app never sees it.
 PEER_HEADER = "x-test-peer"
@@ -95,7 +95,7 @@ class PeerTransport(httpx.ASGITransport):
 
 @pytest.fixture
 async def client(migrated_database: None) -> AsyncIterator[httpx.AsyncClient]:
-    # Requests default to the trusted proxy's peer address (192.0.2.2).
+    # Requests default to the trusted proxy's peer address (192.0.2.10).
     transport = PeerTransport(app=app)
     async with httpx.AsyncClient(
         transport=transport, base_url=f"http://{TRUSTED_HOST}"

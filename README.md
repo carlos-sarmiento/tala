@@ -1,7 +1,7 @@
 # Tala
 
-Private, web-only habit and personal-metrics tracker. The product and all technical
-identifiers use **Tala**.
+Self-hosted, single-user, web-only habit and personal-metrics tracker with a REST API,
+an MCP endpoint, a typed Python client, and a Home Assistant integration.
 
 ## V1 status
 
@@ -34,9 +34,11 @@ not inflate the daily logging route.
 - uv
 - Python 3.12+ (uv provisions the pinned runtime automatically)
 
-## Local setup
+## Quick start
 
 ```bash
+git clone https://github.com/carlos-sarmiento/tala.git
+cd tala
 cp config.example.yaml config.yaml
 bun install
 bun run db:upgrade
@@ -87,13 +89,11 @@ bun run client:test
 bun run client:build
 ```
 
-CI rejects contract or generated-source drift. When `openapi.json` changes on `main`, CI
-Actions automatically builds and publishes a calendar-versioned release to the Python
-registry. See [the Python client guide](docs/python-client.md).
-
-Every `main` push also publishes the `tala` container image tagged with
-`latest`, the full commit SHA, and the shared `vYYYY.MM.DD` calendar release
-tag (with `-1`, `-2`, and so on for later releases on the same day).
+CI rejects contract or generated-source drift. Releases are cut from calendar tags
+(`vYYYY.MM.DD`, then `-1`, `-2`, and so on for later releases on the same day); a tag
+publishes the client to PyPI as `tala-api-client` and the container image to
+`ghcr.io/carlos-sarmiento/tala`. Every `main` push also publishes the image as
+`latest` and under its full commit SHA. See [the Python client guide](docs/python-client.md).
 
 Playwright's Chromium runtime can be installed with:
 
@@ -108,7 +108,7 @@ Tala authenticates requests two ways, with no auth kill-switch:
 - **Trusted proxy.** A request that arrives from a configured proxy network
   (`auth.trusted_proxies`) is authenticated without a token. Tala trusts the
   true socket peer address alone: it does not honor `X-Forwarded-For`, and it
-  does not consult the Host behind Traefik. On the direct development listener
+  does not consult the Host behind the proxy. On the direct development listener
   a loopback peer must also use a loopback Host, against DNS rebinding. The
   access proxy authenticates the human, then forwards; the browser bundle
   carries no secret.
@@ -125,16 +125,22 @@ Operational guides:
 - [Safe deployment and trusted-proxy contract](docs/deployment.md)
 - [SQLite to PostgreSQL migration](docs/sqlite-to-postgresql.md)
 
-The OpenAPI document is public at `GET /.well-known/openapi.json` (and
-`HEAD`), for example `https://tala.example.com/.well-known/openapi.json` on the
-active test deployment. It is the same document as the checked-in client
-snapshot. There are no `/api/docs`, `/api/redoc` or `/api/openapi.json` routes.
+The OpenAPI document is served without authentication at `GET /.well-known/openapi.json`
+(and `HEAD`), for example `https://tala.example.com/.well-known/openapi.json`. It is the same
+document as the checked-in client snapshot. There are no `/api/docs`, `/api/redoc` or
+`/api/openapi.json` routes.
 
-The active test deployment for `tala.example.com` is defined in `deploy/`.
-It uses a single container serving the API, MCP, and web client, a persistent
-`tala-data` volume that also carries `config.yaml`, and routing-only Traefik
-Docker labels; the deployment config trusts the Traefik network and public
-host.
+## Running with Docker
+
+The published image `ghcr.io/carlos-sarmiento/tala` serves the API, MCP, and web client
+from one container, keeps the SQLite database and `config.yaml` on a volume at
+`/var/lib/tala`, and must sit behind an authenticating reverse proxy. Start from
+`deploy/config.production.example.yaml` and follow [the deployment guide](docs/deployment.md).
+To build the image yourself:
+
+```bash
+docker build -f deploy/Dockerfile -t tala .
+```
 
 ## Repository layout
 
@@ -143,4 +149,28 @@ apps/api  FastAPI, SQLAlchemy, Alembic, and MCP transport
 apps/web  React, TanStack Query/Router, grid UI, and browser tests
 packages/python-client  Generated typed Python SDK and canonical OpenAPI snapshot
 custom_components/tala HACS-compatible Home Assistant custom integration
+deploy    Container image definition and production configuration example
 ```
+
+## Home Assistant
+
+Install the integration from `custom_components/tala`, either by adding this repository to
+HACS as a custom repository (category: Integration) or by copying the directory into your
+Home Assistant `config/custom_components`. Then add the **Tala** integration and enter
+your Tala URL and a named API token created in Tala Settings.
+
+## Security
+
+Please report vulnerabilities privately; see [SECURITY.md](SECURITY.md).
+
+## License
+
+Copyright (C) 2026 Carlos G. Sarmiento.
+
+Tala is free software: you can redistribute it and/or modify it under the terms of the
+GNU Affero General Public License as published by the Free Software Foundation, either
+version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE).
+
+The Python client in `packages/python-client` (`tala-api-client`) is licensed under the
+GNU Lesser General Public License, version 3 or later; see
+[its COPYING.LESSER](packages/python-client/COPYING.LESSER).

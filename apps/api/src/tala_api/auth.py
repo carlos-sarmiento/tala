@@ -62,7 +62,7 @@ _MAPPED_IPV4 = ipaddress.IPv6Network("::ffff:0:0/96")
 def _normalized(
     peer: ipaddress.IPv4Address | ipaddress.IPv6Address,
 ) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
-    # A dual-stack listener reports 192.0.2.2 as ::ffff:192.0.2.2. That is
+    # A dual-stack listener reports 192.0.2.10 as ::ffff:192.0.2.10. That is
     # the IPv4 peer, so it is matched only as IPv4: an IPv6 rule such as ::/0
     # names IPv6 peers and does not admit it.
     if isinstance(peer, ipaddress.IPv6Address) and peer.ipv4_mapped is not None:
@@ -72,7 +72,7 @@ def _normalized(
 
 def _as_ipv4(network: IpNetwork) -> IpNetwork:
     # A configured mapped prefix (inside ::ffff:0:0/96), such as an existing
-    # exact ::ffff:192.0.2.2/128 entry, names the IPv4 range it carries. Any
+    # exact ::ffff:192.0.2.10/128 entry, names the IPv4 range it carries. Any
     # other network is compared as written.
     if isinstance(network, ipaddress.IPv6Network) and network.subnet_of(_MAPPED_IPV4):
         mapped = network.network_address.ipv4_mapped
@@ -93,10 +93,10 @@ def _host_name(host_header: str) -> str:
 def is_proxy_authenticated(request: Request) -> bool:
     """True when the request arrives directly from a configured trusted proxy.
 
-    Trust is the socket peer. Tala is reached through Traefik, so Traefik's
-    exact address is the boundary and the request Host is not consulted for it:
-    aliases, internal names, ports and case all reach the same decision,
-    because Traefik has already routed on Host.
+    Trust is the socket peer. Tala is reached through an authenticating reverse
+    proxy, so the proxy's exact address is the boundary and the request Host is
+    not consulted for it: aliases, internal names, ports and case all reach the
+    same decision, because the proxy has already routed on Host.
 
     The one exception is a loopback peer, which is the direct development
     listener (or a local process) with no proxy in front. There a browser under

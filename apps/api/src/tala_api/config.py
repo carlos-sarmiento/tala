@@ -34,9 +34,10 @@ class TrustedProxy(BaseModel):
     """A source network that Tala treats as an authenticated access proxy.
 
     A request is proxy-authenticated when its direct socket peer address falls
-    inside one of ``networks``. Tala is reached only through Traefik, so the
-    socket peer is the whole trust boundary; the request Host is never
-    consulted. Production names Traefik's exact address (192.0.2.2/32).
+    inside one of ``networks``. Tala is reached only through an authenticating
+    reverse proxy, so the socket peer is the whole trust boundary; the request
+    Host is never consulted. Production names the proxy's exact address
+    (for example 192.0.2.10/32).
 
     ``hosts`` is still accepted so existing configuration loads, but it is
     ignored: it once added a Host match that only broke aliases and ports.

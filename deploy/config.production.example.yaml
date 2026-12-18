@@ -1,8 +1,8 @@
 # Production Tala configuration example.
 #
-# Copy to deploy/config.production.yaml (gitignored) and edit. deploy.sh bind-mounts
-# it read-only into the container at /var/lib/tala/config.yaml (TALA_CONFIG), so it
-# rides alongside the SQLite database on the tala-data volume.
+# Copy to deploy/config.production.yaml (gitignored) and edit. Mount it read-only
+# into the container at /var/lib/tala/config.yaml (TALA_CONFIG), alongside the
+# SQLite database on the tala-data volume. See docs/deployment.md.
 
 # SQLite database on the persistent tala-data volume.
 database_url: "sqlite:////var/lib/tala/tala.db"
@@ -19,12 +19,12 @@ auth:
   # Long random token for the MCP transport, rotated independently of everything else.
   mcp_bearer_token: "replace-with-a-long-random-mcp-token"
 
-  # Trust the Traefik access proxy. A request is authenticated without a bearer
-  # token only when its socket peer address is Traefik's. The request Host is
-  # never consulted, so name Traefik's exact address, not the whole bridge
-  # network: any other container on the bridge would otherwise be trusted.
-  # (inspect it with: docker inspect traefik -f
-  # '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}').
+  # Trust the authenticating access proxy. A request is authenticated without a
+  # bearer token only when its socket peer address is the proxy's. The request
+  # Host is never consulted, so name the proxy's exact address, not the whole
+  # bridge network: any other container on the bridge would otherwise be trusted.
+  # (For a Docker proxy container named "proxy", inspect it with: docker inspect
+  # proxy -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}').
   trusted_proxies:
     - networks:
-        - "192.0.2.2/32"
+        - "192.0.2.10/32"

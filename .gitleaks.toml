@@ -1,0 +1,12 @@
+# Gitleaks configuration: the default rules plus reviewed false positives.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Reviewed false positives"
+# OPENAPI_SHA256 is the SHA-256 of packages/python-client/openapi.json, written
+# by scripts/finalize-python-client.py; it is a content hash, not a credential.
+paths = [
+  '''(^|/)packages/python-client/src/tala_api_client/contract\.py$''',
+]
