@@ -6,11 +6,32 @@ from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
 
 RESERVED_PREFIXES = {"api", "mcp", "health"}
+# Sent on every response (API, MCP, health and the SPA) by
+# security_headers_middleware in main.py. The SPA is a same-origin Vite build:
+# one module script, React style attributes, and Google Fonts from styles.css.
+CONTENT_SECURITY_POLICY = "; ".join(
+    (
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' https://fonts.gstatic.com",
+        "img-src 'self' data:",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    )
+)
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "X-Frame-Options": "DENY",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+    # Production serves Tala over HTTPS behind a reverse proxy; browsers ignore
+    # HSTS on plain-http development origins.
+    "Strict-Transport-Security": "max-age=31536000",
 }
 
 
@@ -29,7 +50,6 @@ class SpaStaticFiles(StaticFiles):
                 return JSONResponse({"detail": "Not Found"}, status_code=404)
             response = await super().get_response("index.html", scope)
             is_index = True
-        response.headers.update(SECURITY_HEADERS)
         if is_index:
             response.headers["Cache-Control"] = "no-store"
         elif path.startswith("assets/"):

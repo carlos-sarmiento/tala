@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import ipaddress
 import logging
+import math
 import os
+from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -75,11 +77,58 @@ class TrustedProxy(BaseModel):
         return [ipaddress.ip_network(network, strict=False) for network in self.networks]
 
 
+# The values shipped in config.example.yaml and deploy/ examples, and words that
+# only appear in a placeholder someone forgot to replace.
+PLACEHOLDER_TOKENS = frozenset(
+    {
+        "replace-with-a-separate-long-random-mcp-token",
+        "replace-with-a-long-random-mcp-token",
+    }
+)
+PLACEHOLDER_MARKERS = ("replace-with", "replace_with", "changeme", "change-me", "change_me",
+                       "placeholder", "example", "your-token", "your_token")
+MIN_MCP_TOKEN_BITS = 64
+
+
+def token_entropy_bits(token: str) -> float:
+    """Estimate a token's entropy from its own character distribution.
+
+    A lower bound for random tokens and a cheap way to catch repeated or
+    near-constant values such as "aaaaaaaaaaaaaaaa" or "0000111100001111".
+    """
+    counts = Counter(token)
+    length = len(token)
+    return -sum(count * math.log2(count / length) for count in counts.values())
+
+
 class AuthSettings(BaseModel):
+    # Never echo a configured token in a validation error.
+    model_config = ConfigDict(hide_input_in_errors=True)
+
     # The MCP transport keeps a dedicated bearer token; it is never satisfied by
     # trusted-proxy authentication. Managed REST tokens live in the database.
     mcp_bearer_token: str = Field(min_length=16)
     trusted_proxies: list[TrustedProxy] = Field(default_factory=list)
+
+    @field_validator("mcp_bearer_token")
+    @classmethod
+    def _mcp_token_is_secret(cls, token: str) -> str:
+        # Fail at startup rather than serve /mcp behind a guessable token. The
+        # messages never repeat the value.
+        lowered = token.lower()
+        if lowered in PLACEHOLDER_TOKENS or any(
+            marker in lowered for marker in PLACEHOLDER_MARKERS
+        ):
+            raise ValueError(
+                "auth.mcp_bearer_token is a placeholder; set a long random value "
+                "(for example: python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+            )
+        if token_entropy_bits(token) < MIN_MCP_TOKEN_BITS:
+            raise ValueError(
+                f"auth.mcp_bearer_token is too predictable (under {MIN_MCP_TOKEN_BITS} bits); "
+                "set a long random value"
+            )
+        return token
 
 
 class Settings(BaseSettings):

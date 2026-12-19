@@ -185,5 +185,10 @@ def require_mcp_access(
     # MCP keeps its own dedicated bearer token; trusted-proxy requests do not
     # bypass it.
     token = _bearer(credentials)
-    if token is None or not hmac.compare_digest(token, get_settings().auth.mcp_bearer_token):
+    # compare_digest refuses non-ASCII str (TypeError -> 500); compare bytes so
+    # any presented value gets the same constant-time 401.
+    if token is None or not hmac.compare_digest(
+        token.encode("utf-8", "surrogateescape"),
+        get_settings().auth.mcp_bearer_token.encode("utf-8"),
+    ):
         raise ApplicationError("MCP bearer token is missing or invalid", "unauthorized", 401)

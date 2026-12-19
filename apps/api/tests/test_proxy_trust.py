@@ -18,7 +18,7 @@ from pathlib import Path
 import httpx
 import pytest
 import uvicorn
-from conftest import EXTERNAL_PEER, PEER_HEADER
+from conftest import EXTERNAL_PEER, MCP_TOKEN, PEER_HEADER
 from pydantic import ValidationError
 
 from tala_api import config
@@ -144,7 +144,10 @@ def test_bad_networks_fail_at_startup_without_echo(network: str, message: str) -
         config.Settings(
             database_url="sqlite://",
             cors_origins=[],
-            auth={"mcp_bearer_token": "x" * 20, "trusted_proxies": [{"networks": [network]}]},
+            auth={
+                "mcp_bearer_token": MCP_TOKEN,
+                "trusted_proxies": [{"networks": [network]}],
+            },
         )
     text = str(excinfo.value)
     assert message in text

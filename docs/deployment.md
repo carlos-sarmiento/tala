@@ -61,7 +61,11 @@ the client. The container builds the browser bundle with an empty
 `/api/...` URL.
 
 The API refuses to start unless the config file exists and defines
-`auth.mcp_bearer_token` (at least 16 characters).
+`auth.mcp_bearer_token`. The token must be at least 16 characters, must not be
+one of the example values or contain placeholder words such as `replace-with`
+or `changeme`, and must carry at least 64 bits of entropy. Generate one with
+`python -c 'import secrets; print(secrets.token_urlsafe(32))'`. The startup
+error never echoes the token.
 
 Run migrations before starting the API (the container entrypoint already runs
 `alembic upgrade head`):

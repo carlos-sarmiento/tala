@@ -14,7 +14,7 @@ from .errors import ApplicationError
 from .home_assistant import router as home_assistant_router
 from .mcp import router as mcp_router
 from .routes import router as api_router
-from .static import SpaStaticFiles
+from .static import SECURITY_HEADERS, SpaStaticFiles
 from .version import APP_VERSION
 
 logger = logging.getLogger("tala.error")
@@ -94,6 +94,14 @@ app.include_router(api_tokens_router)
 app.include_router(mcp_router)
 
 app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+
+@app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):  # type: ignore[no-untyped-def]
+    response = await call_next(request)
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    return response
 
 if settings.static_dir:
     app.mount("/", SpaStaticFiles(directory=settings.static_dir, html=True), name="spa")

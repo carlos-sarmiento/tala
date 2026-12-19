@@ -50,7 +50,9 @@ Configuration lives in `config.yaml`, located by the `TALA_CONFIG`
 environment variable (default `./config.yaml`). The dev scripts point the API
 at the repository-root `config.yaml`. Its defaults trust the loopback
 interface, so the local browser is authenticated by the trusted-proxy path
-with no token; replace `auth.mcp_bearer_token` before exposing anything.
+with no token. Replace `auth.mcp_bearer_token` with a long random value before
+the first start: Tala refuses the example placeholders and low-entropy tokens.
+The dev servers listen on 127.0.0.1 only.
 
 The web client runs on `http://localhost:5173`; the API runs on
 `http://localhost:8000`. The web build reads `VITE_API_BASE_URL` (a build-time
